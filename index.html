@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d3a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Poste de test NEO SV+</title>
+<meta name="claude:search" content="Logiciel de test qui pilote un terminal de paiement Android exécutant NEO SV+ : écran de borne lisible (mettre à jour ou lire sa carte Vitale, présenter l'appli carte Vitale, scanner un QR Code), messages clairs pour chaque résultat, réglages du terminal en langage simple et journal technique des échanges. Fonctionne en simulation avec un terminal dessiné et un panneau patient, sur ordinateur comme sur téléphone (onglets Borne, Terminal, Réglages, Journal), ou avec un vrai terminal relié en USB dans Chrome ou Edge sur ordinateur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a working kiosk tool: calm, large, plain French; codes kept for the technician only
+   IDEA a self-service carte Vitale kiosk screen standing next to its PAX terminal on the test bench
+   PICTURE the kiosk screen itself, large and live, with the simulated terminal and the patient's hands beside it
+   COLOUR deep Vitale green ground, white kiosk screen, Vitale yellow for "ne retirez pas", coral for problems
+   TYPE Inter Tight 700 + Inter; JetBrains Mono only in the technical log
+   LAYOUT laptop: header, kiosk screen | terminal column, drawer for settings and log; phone: kiosk then terminal */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#11201a;--mut:#526359;--line:#d9e3dd;--panel:#ffffff;--soft:#eef4f0;--deep:#0d3a2a;--vg:#0f7a4a;--ok:#11804c;--err:#c63d2b;--amb:#a87400;--yel:#f5c518;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:"Inter Tight",Inter,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1310;--ink:#e4eee8;--mut:#9db1a6;--line:#2a3a33;--panel:#111b17;--soft:#18241f;--deep:#071f17;--vg:#45c985;--ok:#4fd08c;--err:#ff7d6b;--amb:#f5c518}}
+:root[data-theme=dark]{--bg:#0c1310;--ink:#e4eee8;--mut:#9db1a6;--line:#2a3a33;--panel:#111b17;--soft:#18241f;--deep:#071f17;--vg:#45c985;--ok:#4fd08c;--err:#ff7d6b;--amb:#f5c518}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--deep);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.nojs h1{margin-bottom:12px}
+.nojs p{margin:0 0 10px;font-size:17px;color:var(--mut);max-width:60ch}
+h1,h2,h3{font-family:var(--disp);letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+code{font-family:var(--mono)}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px max(2vw,16px);color:#f2f8f4}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand b{font:700 20px var(--disp)}
+.brand span{color:#a9c7b6;font-size:15px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.1);white-space:nowrap}
+.chip i,.kst i{width:9px;height:9px;border-radius:50%;background:#4fd08c;flex:none}
+.chip.bad i,.kst.bad i{background:#ff7d6b}
+.kst.busy i{background:var(--yel)}
+.hb{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:none;color:#f2f8f4;font-weight:600;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
+.hb:hover{background:rgba(255,255,255,.08)}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:4px max(2vw,16px) 20px}
+.kiosk{background:var(--panel);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;min-height:560px;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.kh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px clamp(18px,3vw,36px);border-bottom:1px solid var(--line)}
+.kh b{font:700 17px var(--disp)}
+.kst{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--mut)}
+.kbody{flex:1;display:flex;flex-direction:column;padding:clamp(20px,3.4vw,44px) clamp(18px,3.4vw,44px);overflow:auto}
+.kbody h1{font-size:clamp(28px,3.2vw,40px);line-height:1.08}
+.hello{margin-bottom:26px}
+.hello p{margin:8px 0 0;font-size:18px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-height:168px;padding:22px;border-radius:18px;border:1.5px solid var(--line);background:var(--soft);text-align:left;color:var(--ink)}
+.tile svg{width:48px;height:48px;color:var(--vg);flex:none}
+.tile b{display:block;font:700 22px/1.15 var(--disp)}
+.tile small{display:block;margin-top:5px;font-size:16px;color:var(--mut)}
+.tile.p{background:var(--vg);border-color:var(--vg);color:var(--panel)}
+.tile.p svg,.tile.p small{color:var(--panel)}
+.tile:hover:not(:disabled){border-color:var(--vg)}
+.kwarn{margin:20px 0 0;padding:12px 14px;border-radius:12px;background:rgba(220,80,60,.13);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.kwarn span{flex:1 1 240px}
+.wait{flex:1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,48px);align-items:center}
+.ill svg{width:100%;max-width:300px;height:auto;display:block;margin:auto}
+.bob{animation:bob 1.8s ease-in-out infinite alternate;transform-box:fill-box}
+@keyframes bob{from{transform:translateY(5px)}to{transform:translateY(-6px)}}
+.steps{margin:22px 0 18px;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px;font-size:18px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--vg);display:grid;place-items:center;font-weight:700}
+.wb{margin:0 0 16px;padding:14px 18px;border-radius:12px;background:var(--yel);color:#1d1600;font-weight:700;font-size:19px}
+.meta{margin:6px 0 0;color:var(--mut);font-size:15px}
+.meta code{font-size:14px}
+.res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;width:100%;max-width:660px;margin:0 auto}
+.ri svg{width:92px;height:92px}
+.res.ok .ri{color:var(--ok)}
+.res.err .ri{color:var(--err)}
+.res.warn .ri{color:var(--amb)}
+.rx{margin:0;font-size:19px;max-width:44ch}
+.data{width:100%;margin-top:12px;text-align:left;background:var(--soft);border-radius:12px;padding:10px 14px}
+.data span{display:block;font-size:13px;color:var(--mut)}
+.data code{font-size:15px;overflow-wrap:anywhere}
+.ra{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:20px 0 4px}
+.kb1,.kb2{min-height:56px;padding:0 28px;border-radius:14px;font-weight:700;font-size:18px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink)}
+.kb1,.kb2.pri{background:var(--vg);border-color:var(--vg);color:var(--panel)}
+.sbtn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600}
+.side{display:flex;flex-direction:column;align-items:center;gap:8px}
+.side[hidden]{display:none}
+.real{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:18px;color:#f2f8f4}
+.real h3{font-size:19px;margin-bottom:8px}
+.real p{margin:0 0 12px;color:#cfe3d7;font-size:15px}
+.term{position:relative;width:250px;padding-bottom:78px}
+.tbody{position:relative;z-index:2;padding:30px 11px 54px;border-radius:30px 30px 38px 38px;background:linear-gradient(165deg,#3b4449,#1a1f23 55%,#111518);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -4px 0 rgba(0,0,0,.45),0 22px 30px -20px rgba(0,0,0,.7)}
+.nfcm{position:absolute;top:7px;left:50%;width:30px;height:18px;margin-left:-15px;color:#7d888e}
+.screen{position:relative;height:393px;background:#fff;color:#14221b;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 3px #07090b;font-size:13px;line-height:1.35}
+.slot{position:absolute;left:16%;right:16%;bottom:24px;height:7px;border-radius:4px;background:#050607;box-shadow:inset 0 2px 2px #000,0 1px 0 rgba(255,255,255,.14)}
+.vcard{position:absolute;z-index:1;left:50%;width:200px;height:126px;margin-left:-100px;top:calc(100% - 44px);opacity:0;pointer-events:none;transition:top .7s cubic-bezier(.3,.7,.3,1),opacity .4s;border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:radial-gradient(circle at 108% 118%,#f5c518 0 34%,transparent 35%),linear-gradient(155deg,#2fa765,#127a45 60%,#0b5e35);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 14px -8px rgba(0,0,0,.6)}
+.vcard::before{content:"";position:absolute;left:16px;top:36px;width:26px;height:20px;border-radius:4px;background:linear-gradient(135deg,#f3d77a,#c9a640)}
+.vcard.in{top:calc(100% - 136px);opacity:1}
+.vcard b{font:700 15px var(--disp)}
+.vcard small{font:12px var(--mono);opacity:.9}
+.pat{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#f2f8f4}
+.pat>b,.pat>label,.pat>select,.pat>.hint{grid-column:1/-1}
+.pat>b{font-size:15px}
+.pat label{font-size:13px;color:#cfe3d7}
+.pat select{min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#0a2a1f;color:#f2f8f4}
+.pa{min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-weight:600;font-size:14px;text-align:left;padding:4px 12px}
+.pa.hot:not(:disabled){background:var(--yel);color:#1d1600;border-color:var(--yel)}
+.hint{margin:0;font-size:13px;color:#cfe3d7;min-height:3.9em}
+.sb{display:flex;justify-content:space-between;padding:3px 10px;font-size:12px;background:#0b4f33;color:#e7f5ec}
+.ab{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#0f6b45;color:#fff}
+.ab b{font:700 16px var(--disp);flex:1}
+.tag{font-size:12px;font-weight:600;background:var(--yel);color:#1d1600;border-radius:99px;padding:1px 8px}
+.sc{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px;overflow:hidden}
+.sc.c{align-items:center;justify-content:center;text-align:center}
+.nb{display:flex;justify-content:space-around;align-items:center;height:24px;flex:none;background:#f1f4f2;border-top:1px solid #e1e7e3}
+.nb i{width:10px;height:10px;border:2px solid #7c8a83;border-radius:2px}
+.nb i:nth-child(2){border-radius:50%}
+.tt{font:700 17px/1.2 var(--disp);margin:0}
+.ts{margin:0;color:#4c5d54;font-size:13px}
+.tb{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 10px;border-radius:10px;border:1px solid #d6e2db;background:#f4f8f5;text-align:left;font-size:14px;font-weight:600;color:#14221b}
+.tb small{display:block;font-weight:400;color:#5b6b63;font-size:12px}
+.tb.p{background:#0f6b45;border-color:#0f6b45;color:#fff}
+.tb.p small{color:#cfe8da}
+.tb svg{flex:none;width:26px;height:26px}
+.tb.cen{justify-content:center;width:auto;min-width:62%;min-height:42px;align-self:center}
+.tfoot{margin:auto 0 0;font-size:12px;color:#5b6b63;text-align:center}
+.fld{width:100%;border:1px solid #cfdad3;border-radius:8px;padding:8px 10px;text-align:left;color:#7a8a82}
+.ring{position:relative;width:84px;height:84px}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.rt{stroke:#e3ebe6}
+.rp{stroke:#0f6b45;stroke-linecap:round;stroke-dasharray:213.6;transition:stroke-dashoffset 1s linear}
+.ring span{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;font:700 24px var(--disp)}
+.big{width:60px;height:60px;flex:none}
+.bspin{width:54px;height:54px;border-radius:50%;border:5px solid #e3ebe6;border-top-color:#0f6b45;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{width:100%;height:8px;border-radius:4px;background:#e3ebe6;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#0f6b45;animation:pg 5s linear forwards}
+@keyframes pg{to{width:100%}}
+.warn{margin:0;background:#fff4c4;color:#5a4300;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px}
+.dl{width:100%;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:13px}
+.dl dt{color:#5b6b63}
+.dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.vf{width:128px;height:128px;position:relative;border-radius:10px;background:#1b2327;display:grid;place-items:center;flex:none}
+.vf::before{content:"";position:absolute;top:12px;right:12px;bottom:12px;left:12px;border:2px solid rgba(255,255,255,.75);border-radius:6px}
+.vf .scan{position:absolute;left:14px;right:14px;top:50%;height:2px;background:#3ddc84;box-shadow:0 0 8px #3ddc84;animation:scan 1.4s ease-in-out infinite alternate}
+.vf.lz .scan{background:#ff3b30;box-shadow:0 0 8px #ff3b30}
+@keyframes scan{from{top:18%}to{top:82%}}
+.ok-i{color:#11804c}
+.err-i{color:#c63d2b}
+.dr{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);color:var(--ink);z-index:40;display:flex;flex-direction:column;transform:translateX(105%);visibility:hidden;transition:transform .25s,visibility .25s;box-shadow:-12px 0 32px -16px rgba(0,0,0,.55)}
+.dr.open{transform:none;visibility:visible}
+.drh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{min-height:40px;padding:0 12px;border-radius:8px;border:0;background:none;font-weight:600;color:var(--mut)}
+.tabs button[aria-selected=true]{background:var(--soft);color:var(--ink)}
+.x{width:44px;height:44px;border-radius:8px;border:0;background:none;font-size:28px;line-height:1;color:var(--mut)}
+.drb{flex:1;overflow:auto;padding:16px}
+.drb[hidden]{display:none}
+.sg{padding:0 0 18px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.sg h3{font-size:18px;margin:0 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}
+.row b{display:block;font-weight:600;font-size:15px}
+.row .d{display:block;font-size:13px;color:var(--mut)}
+.row .v{display:block;font:500 14px var(--mono)}
+.sw{flex:none;width:52px;height:32px;border-radius:16px;border:0;background:var(--line);position:relative;padding:0}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.sw[aria-checked=true]{background:var(--vg)}
+.sw[aria-checked=true]::after{left:24px}
+.num{display:flex;align-items:center;gap:6px;flex:none;font-size:15px}
+.num input{width:84px}
+.drb input{font-size:16px;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:4px 0 10px}
+.two label,.man label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.pb{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--vg);color:var(--panel);font-weight:600}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--soft);gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;min-height:38px;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.help{font-size:13px;color:var(--mut);margin:4px 0 10px}
+.rs{font-size:14px;margin:8px 0 0;min-height:1.4em;color:var(--mut)}
+.rs.ok{color:var(--ok)}
+.rs.bad{color:var(--err)}
+.note2{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--yel);color:#1d1600;font-weight:600;font-size:14px}
+.note2[hidden]{display:none}
+details{font-size:14px;margin-top:12px}
+details code{display:block;margin-top:6px;font-size:13px;overflow-wrap:anywhere;color:var(--mut)}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+#log{list-style:none;margin:0 0 14px;padding:8px 12px;font:13px/1.6 var(--mono);background:#0b1511;color:#cfe3d7;border-radius:10px;min-height:240px;max-height:52vh;overflow:auto}
+#log li{display:grid;grid-template-columns:auto 1.2em minmax(0,1fr);gap:8px}
+#log time{color:#6f8a7c}
+#log .o{color:var(--yel)}
+#log .i{color:#6fe0a2}
+#log .q{color:#8ea79a}
+#log .tx{overflow-wrap:anywhere}
+#log .cr{color:#55705f}
+#log .nt{color:#f5d75e}
+.man{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.man input{font-family:var(--mono)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;max-width:min(560px,calc(100% - 32px));padding:12px 16px;border-radius:12px;background:#11201a;color:#f2f8f4;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);font-size:15px}
+.toast[hidden]{display:none}
+.tabbar,.drt,.mob{display:none}
+body:not(.js) .tabbar,body:not(.js) .kst,body:not(.js) #chip,body:not(.js) .top .hb{display:none!important}
+.drt{font:700 18px var(--disp);padding-left:4px}
+.mob{margin:14px 0 4px;justify-content:center;align-items:center}
+@media(min-width:901px){body{height:100%}.main{min-height:0}.kiosk,.side{min-height:0;overflow:auto}}
+@media(max-width:900px){
+.main{grid-template-columns:minmax(0,1fr);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:12px}
+.top{padding-top:max(10px,env(safe-area-inset-top,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.top .hb,.cs{display:none}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+body[data-v=borne] .side{display:none}
+body[data-v=terminal] .kiosk{display:none}
+.kiosk{min-height:calc(100vh - 150px);min-height:calc(100dvh - 150px)}
+.side{padding-top:0;gap:6px}
+.term{zoom:.8}
+.side .pat{max-width:420px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px}
+.pat>label{font-size:12px;margin-bottom:-2px}
+.pa{font-size:13px;text-align:center;padding:4px 6px;line-height:1.2}
+.hint{min-height:0;font-size:12.5px}
+.tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:45;background:#082a1e;border-top:1px solid rgba(255,255,255,.12);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
+.tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border:0;border-radius:12px;background:none;color:#a9c7b6;font-size:13px;font-weight:600}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-current=true]{color:#fff;background:rgba(255,255,255,.12)}
+.tabbar .dot{position:absolute;top:6px;left:calc(50% + 9px);width:11px;height:11px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 2px #082a1e;display:none}
+.tabbar .dot.on{display:block}
+.dr{width:100%;bottom:calc(66px + env(safe-area-inset-bottom,0px));padding-top:env(safe-area-inset-top,0px);box-shadow:none}
+.drh .tabs{display:none}
+.drt{display:block}
+.toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.mob{display:flex;width:100%}
+.kbody{padding:22px 18px}
+}
+@media(max-width:900px) and (max-height:760px){.term{zoom:.7}}
+@media(max-width:640px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{flex-direction:row;align-items:center;min-height:96px;padding:16px}.tile b{font-size:19px}.tile small{font-size:15px}.wait{grid-template-columns:minmax(0,1fr)}.ill svg{max-width:150px}.steps{font-size:17px}.brand span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.prog i{width:70%}}
+</style>
+</head>
+<body data-v="borne">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="mt" viewBox="0 0 50 92"><rect width="50" height="92" rx="10" fill="#262d32"/><rect x="2" y="1.5" width="46" height="3" rx="1.5" fill="#46505a"/><rect x="5" y="9" width="40" height="62" rx="3" fill="#fff"/><rect x="5" y="9" width="40" height="9" rx="2" fill="#0f6b45"/><rect x="9" y="23" width="32" height="10" rx="2" fill="#0f6b45"/><rect x="9" y="37" width="32" height="10" rx="2" fill="#e3ebe6"/><rect x="9" y="51" width="32" height="10" rx="2" fill="#e3ebe6"/><rect x="13" y="81" width="24" height="3" rx="1.5" fill="#0a0d0f"/></symbol>
+</svg>
+
+<header class="top">
+ <div class="brand"><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><rect width="34" height="22" rx="4" fill="#2fa765"/><path d="M18 22a17 17 0 0 1 16-12v8a4 4 0 0 1-4 4z" fill="#f5c518"/><rect x="5" y="7" width="8" height="6" rx="1.5" fill="#f3d77a"/></svg><b>NEO SV+</b><span>Poste de test</span></div>
+ <span id="chip" class="chip"><i></i><span id="chipT">Simulation</span></span>
+ <button id="bSet" class="hb" type="button">Réglages</button>
+ <button id="bLog" class="hb" type="button">Journal technique</button>
+ <a class="hb" href="explications.html">Explications</a>
+</header>
+
+<main class="main">
+ <section class="kiosk" aria-label="Écran de la borne">
+  <div class="kh"><b>Espace carte Vitale</b><span id="kst" class="kst"><i></i><span id="kstT">Terminal prêt</span></span></div>
+  <div id="kb" class="kbody" aria-live="polite">
+   <div class="nojs">
+    <h1>Ouvrez ce fichier dans un navigateur</h1>
+    <p>Le poste de test a besoin d’un navigateur (Chrome, Safari, Edge, Firefox) pour fonctionner. Si vous voyez ce message, le fichier est affiché dans un simple aperçu qui n’exécute pas le logiciel.</p>
+    <p>Sur Android : ouvrez le fichier depuis les téléchargements de Chrome, ou avec Chrome depuis l’app Fichiers.</p>
+    <p>Sur iPhone : l’aperçu de l’app Fichiers n’exécute pas le logiciel. Ouvrez plutôt le lien en ligne du poste de test dans Safari.</p>
+   </div>
+  </div>
+ </section>
+ <aside id="simside" class="side" aria-label="Terminal simulé">
+  <div class="term">
+   <div class="tbody">
+    <svg class="nfcm" viewBox="0 0 30 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4a8 8 0 0 1 0 10M15 1.5a13 13 0 0 1 0 15M21 -1a18 18 0 0 1 0 20"/></svg>
+    <div id="screen" class="screen"></div>
+    <span class="slot"></span>
+   </div>
+   <div id="card" class="vcard"><b>carte Vitale</b><small>C. DURAND · exemple</small></div>
+  </div>
+  <div class="pat">
+   <b>Côté patient</b>
+   <label for="scen">Carte qui sera insérée</label>
+   <select id="scen"><option value="maj">À mettre à jour</option><option value="ajour">Déjà à jour</option><option value="illisible">Illisible</option><option value="refus">Mise à jour refusée</option></select>
+   <button class="pa hot" id="pa-card" type="button">Insérer la carte</button>
+   <button class="pa hot" id="pa-nfc" type="button">Téléphone (NFC)</button>
+   <button class="pa hot" id="pa-qr" type="button">Montrer un QR</button>
+   <button class="pa" id="pa-cancel" type="button">Annuler</button>
+   <button class="pa" id="pa-wait" type="button">Laisser expirer</button>
+   <p id="hint" class="hint"></p>
+  </div>
+ </aside>
+ <aside id="realside" class="side" hidden aria-label="Terminal réel">
+  <div class="real">
+   <h3>Terminal réel</h3>
+   <p id="realT">Les opérations se font sur le vrai terminal relié en USB.</p>
+   <button id="realGo" class="pb" type="button">Choisir le port du terminal</button>
+  </div>
+ </aside>
+</main>
+
+<nav id="tabbar" class="tabbar" aria-label="Navigation">
+ <button type="button" data-tab="borne" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M9 21h6M12 16v5"/></svg>Borne</button>
+ <button type="button" data-tab="terminal" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="8.5" y="5" width="7" height="9" rx="1"/><path d="M10 19h4"/></svg>Terminal<i id="tdot" class="dot"></i></button>
+ <button type="button" data-tab="set" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
+ <button type="button" data-tab="log" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>Journal</button>
+</nav>
+
+<div id="dr" class="dr" role="dialog" aria-label="Réglages et journal technique">
+ <div class="drh">
+  <b id="drT" class="drt">Réglages</b>
+  <div class="tabs" role="tablist"><button id="tSet" role="tab" aria-selected="true" type="button">Réglages</button><button id="tLog" role="tab" aria-selected="false" type="button">Journal technique</button></div>
+  <button id="drX" class="x" type="button" aria-label="Fermer">×</button>
+ </div>
+ <div id="pSet" class="drb">
+  <p id="busyNote" class="note2" hidden>Une opération est en cours sur le terminal : les réglages seront disponibles à la fin.</p>
+  <section class="sg">
+   <h3>Connexion au terminal</h3>
+   <div class="seg" id="modeSeg"><button type="button" data-m="sim" aria-pressed="true">Simulation</button><button type="button" data-m="usb" aria-pressed="false">Terminal réel (USB)</button></div>
+   <p id="noSer" class="help" hidden>Le mode terminal réel (USB) ne fonctionne que sur ordinateur, dans Chrome ou Edge. Sur ce navigateur, seule la simulation est disponible.</p>
+   <div id="usbBox" hidden>
+    <p class="help">Relie ce poste au vrai terminal par câble USB (terminal réglé en mode USB « POSVCOM », il apparaît comme un port COM). Fonctionne dans Chrome ou Edge, en ouvrant le fichier index.html sur ce poste.</p>
+    <div class="row2"><button id="usbGo" class="pb" type="button">Choisir le port du terminal</button><button id="usbOff" class="sbtn" type="button">Déconnecter</button></div>
+    <p id="usbMsg" class="rs"></p>
+   </div>
+   <p class="help">Un navigateur ne peut pas ouvrir de connexion TCP directe : pour tester en réseau (port 9000), utilisez l’exemple Python des explications.</p>
+  </section>
+  <section class="sg">
+   <h3>Terminal</h3>
+   <div class="row"><div><b>Numéro de série</b><span id="vSerie" class="v">—</span></div><button id="bPing" class="sbtn" type="button">Vérifier</button></div>
+   <div class="row"><div><b>Session NEO SV+</b><span id="vSess" class="d">—</span></div></div>
+   <div class="two"><label>Identifiant<input id="lgId" value="pharmacie-01" autocomplete="off" spellcheck="false"></label><label>Mot de passe<input id="lgPw" type="password" autocomplete="off" placeholder="au moins 4 caractères"></label></div>
+   <div class="row2"><button id="bLogin" class="pb" type="button">Ouvrir la session</button><button id="bLogout" class="sbtn" type="button">Fermer la session</button></div>
+   <p id="sessMsg" class="rs"></p>
+  </section>
+  <section class="sg">
+   <h3>Comportement du terminal</h3>
+   <p class="help">Chaque changement est envoyé tout de suite et reste enregistré après un redémarrage du terminal.</p>
+   <div class="row"><div><b>Temps pour présenter la carte</b><span class="d">De 10 à 300 secondes.</span></div><div class="num"><input id="iDelai" type="number" min="10" max="300" step="5" value="30" aria-label="Secondes">s</div></div>
+   <div class="row"><div><b>Mode borne</b><span class="d">Seule la mise à jour de la carte Vitale est proposée ; on ne peut ni quitter NEO SV+ ni ouvrir ses réglages.</span></div><button class="sw" role="switch" type="button" data-k="borne" aria-checked="false" aria-label="Mode borne"></button></div>
+   <div class="row"><div><b>Application principale</b><span class="d">NEO SV+ en plein écran, relancée au démarrage, sans les restrictions du mode borne.</span></div><button class="sw" role="switch" type="button" data-k="master" aria-checked="false" aria-label="Application principale"></button></div>
+   <div class="row"><div><b>Ouvrir au démarrage</b><span class="d">NEO SV+ s’ouvre toute seule quand le terminal s’allume.</span></div><button class="sw" role="switch" type="button" data-k="boot" aria-checked="true" aria-label="Ouvrir au démarrage"></button></div>
+   <div class="row"><div><b>Carte Vitale uniquement</b><span class="d">Masque le bouton « Appli carte Vitale » sur le terminal.</span></div><button class="sw" role="switch" type="button" data-k="cvseule" aria-checked="false" aria-label="Carte Vitale uniquement"></button></div>
+   <div class="row"><div><b>Bouton « Lecture carte Vitale »</b><span class="d">Lecture sans mise à jour, depuis l’écran du terminal.</span></div><button class="sw" role="switch" type="button" data-k="lecture" aria-checked="false" aria-label="Bouton Lecture carte Vitale"></button></div>
+   <div class="row"><div><b>Lecture des QR Codes</b></div><div class="seg" data-k="scan"><button type="button" data-v="CAMERA">Caméra</button><button type="button" data-v="LASER">Lecteur laser</button></div></div>
+   <div class="row"><div><b>Bouton « Paiement par carte »</b><span class="d">Ouvre l’application de paiement du terminal.</span></div></div>
+   <div class="seg" data-k="cb"><button type="button" data-v="0">Aucun</button><button type="button" data-v="1">PAX FRv6</button><button type="button" data-v="2">Nepting</button></div>
+   <p id="rsConf" class="rs"></p>
+  </section>
+  <section class="sg">
+   <h3>Recevoir les lectures faites au terminal</h3>
+   <p class="help">Quand la personne lance elle-même une lecture (appli carte Vitale ou QR Code) avec le bouton du terminal, le résultat peut être envoyé à ce poste.</p>
+   <div class="row"><div><b>Par le câble USB</b><span class="d">Numéro du port COM du terminal sur ce poste.</span></div><div class="num">COM<input id="iCom" type="number" min="1" max="255" value="4" aria-label="Numéro de port COM"></div><button class="sw" role="switch" type="button" data-k="com" aria-checked="false" aria-label="Envoi par câble USB"></button></div>
+   <div class="row"><div><b>Par le réseau</b><span class="d">Le terminal se connecte à cette adresse, écrit la ligne et ferme.</span></div><button class="sw" role="switch" type="button" data-k="redir" aria-checked="false" aria-label="Envoi par le réseau"></button></div>
+   <div class="two"><label>Adresse IP de ce poste<input id="iIp" value="192.168.1.10" spellcheck="false"></label><label>Port<input id="iPort" type="number" value="9000"></label></div>
+   <p id="rsRecv" class="rs"></p>
+  </section>
+  <button id="bReload" class="sbtn" type="button">Relire les réglages du terminal</button>
+  <details><summary>Réglages relus (ligne brute)</summary><code id="vRaw">—</code></details>
+  <p class="help" style="margin-top:18px"><a href="explications.html" style="color:var(--vg);font-weight:600">Ouvrir les explications</a> (fichier explications.html, à garder dans le même dossier).</p>
+ </div>
+ <div id="pLog" class="drb" hidden>
+  <div class="lh"><b>Échanges avec le terminal</b><div class="row2"><button id="cpLog" class="sbtn" type="button">Copier</button><button id="clLog" class="sbtn" type="button">Effacer</button></div></div>
+  <ol id="log"></ol>
+  <form id="man" class="man"><label>Envoyer une commande à la main<input id="manIn" placeholder="ex. CDE_NUM_SERIE" autocomplete="off" spellcheck="false"></label><button class="pb" type="submit">Envoyer</button></form>
+  <p class="help">→ envoyé par le poste, ← reçu du terminal. Les commandes et codes sont détaillés dans les explications.</p>
+ </div>
+</div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const MOB=matchMedia('(max-width:900px)'),HAS_SERIAL='serial' in navigator;
+document.body.classList.add('js');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0'),hhmm=d=>p2(d.getHours())+':'+p2(d.getMinutes()),hms=d=>hhmm(d)+':'+p2(d.getSeconds());
+
+/* ================= Terminal simulé : NEO SV+ sur le PAX ================= */
+const TC={DELAI:30,MODE_BORNE:0,MODE_MASTER:0,APP_BOOT:1,CV_SEULE:0,LECTURE_CV:0,SCAN:'CAMERA',LIEN_CB:0,COM:0,REDIR:''};
+const TS={logged:true,user:'pharmacie-01',busy:null,remote:false,screen:'home',left:0,cd:null,homeT:null,err:null,done:'',doneSub:'',readMsg:'',scen:'maj',note:''};
+const APP='PB83N8746746*98ZU5KQ4R7T2W9X6',QRT='https://exemple.fr/rdv/48213',SERIE='1234567890';
+const sv=b=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const I={
+ card:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><rect x="8" y="12" width="6" height="5" rx="1" fill="currentColor" stroke="none"/>'),
+ read:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><path d="M15 13h9M15 17h9M8 13h3"/>'),
+ phone:sv('<rect x="9" y="3" width="14" height="26" rx="3"/><path d="M14 25h4"/>'),
+ qr:'<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M5 5h9v9H5zm2 2v5h5V7zm11-2h9v9h-9zm2 2v5h5V7zM5 18h9v9H5zm2 2v5h5v-5z"/><path d="M18 18h3v3h-3zm3 3h3v3h-3zm3-3h3v3h-3zm-6 6h3v3h-3zm6 0h3v3h-3z"/></svg>',
+ cb:sv('<rect x="3" y="7" width="26" height="18" rx="2.5"/><path d="M3 12h26M7 20h6"/>'),
+ ok:'<svg class="big ok-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>',
+ ko:'<svg class="big err-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="32" cy="32" r="28"/><path d="M23 23l18 18M41 23L23 41"/></svg>',
+ lock:'<svg class="big" viewBox="0 0 64 64" fill="none" stroke="#0f6b45" stroke-width="4"><rect x="14" y="28" width="36" height="26" rx="5"/><path d="M22 28v-7a10 10 0 0 1 20 0v7"/></svg>',
+ insert:'<svg class="big" viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="42" rx="3" fill="#1f9d5a"/><rect x="24" y="30" width="8" height="7" rx="1.5" fill="#f5c518"/><rect x="6" y="44" width="52" height="8" rx="4" fill="#14221b"/><path d="M32 56v6" stroke="#0f6b45" stroke-width="3"/></svg>',
+ waves:'<svg class="big" viewBox="0 0 64 64" fill="none" stroke="#0f6b45" stroke-width="4" stroke-linecap="round"><path d="M20 22a14 14 0 0 1 0 20M30 15a24 24 0 0 1 0 34M40 8a34 34 0 0 1 0 48"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+ kcard:'<svg viewBox="0 0 120 76" width="120" height="76"><rect width="120" height="76" rx="8" fill="#178a50"/><path d="M62 76a64 64 0 0 1 58-44v36a8 8 0 0 1-8 8z" fill="#f5c518"/><rect x="12" y="24" width="18" height="14" rx="2.5" fill="#e9c75a"/></svg>'
+};
+const QRP=(()=>{let s=7,o='';const r=()=>(s=s*16807%2147483647)/2147483647;for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(r()<.5)o+=`M${x} ${y}h1v1h-1z`}const f=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;return `<rect x="-1" y="-1" width="23" height="23" fill="#fff"/><path d="${o}" fill="#111"/><path fill-rule="evenodd" fill="#111" d="${f(0,0)}${f(14,0)}${f(0,14)}"/>`})();
+const qrSvg=(x,y,w,st='')=>`<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="-1 -1 23 23" style="${st}">${QRP}</svg>`;
+const cancelB='<button class="tb cen" data-act="cancel">Annuler</button>';
+const cdTxt=()=>`<p class="ts">Délai restant : <b id="cdT">${TS.left}</b> s</p>`;
+const msg=(ic,t,s,x='')=>`<div class="sc c">${ic}<p class="tt">${t}</p>${s?`<p class="ts">${s}</p>`:''}${x}</div>`;
+function tbody(){
+ switch(TS.screen){
+  case 'login':return `<div class="sc c">${I.lock}<p class="tt">Session fermée</p><p class="ts">Connectez-vous avec le compte fourni avec la licence.</p><div class="fld">Identifiant</div><div class="fld">Mot de passe</div><button class="tb p cen" data-act="login">Se connecter</button></div>`;
+  case 'home':
+   if(TC.MODE_BORNE)return `<div class="sc c">${I.kcard}<p class="tt">Mettez à jour votre carte Vitale</p><p class="ts">Touchez Commencer, puis insérez la carte en bas du terminal.</p><button class="tb p cen" data-act="maj">Commencer</button></div>`;
+   return `<div class="sc"><p class="tt">Que voulez-vous faire ?</p><button class="tb p" data-act="maj">${I.card}<span>Mise à jour carte Vitale<small>Insérer la carte</small></span></button>${TC.LECTURE_CV?`<button class="tb" data-act="lire">${I.read}<span>Lecture carte Vitale<small>Sans mise à jour</small></span></button>`:''}${TC.CV_SEULE?'':`<button class="tb" data-act="app">${I.phone}<span>Appli carte Vitale<small>Sans contact ou QR Code</small></span></button>`}${TC.LIEN_CB?`<button class="tb" data-act="pay">${I.cb}<span>Paiement par carte<small>${TC.LIEN_CB==2?'Nepting':'PAX FRv6'}</small></span></button>`:''}<p class="tfoot">Session ${esc(TS.user)} · licence active</p></div>`;
+  case 'card':{const off=213.6*(1-TS.left/TC.DELAI);return msg(I.insert,'Insérez votre carte Vitale',TS.busy==='maj'?'Mise à jour de la carte':'Lecture de la carte',`<div class="ring"><svg viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="34"/><circle id="cdR" class="rp" cx="40" cy="40" r="34" style="stroke-dashoffset:${off}"/></svg><span id="cdT">${TS.left}</span></div>${cancelB}`)}
+  case 'reading':return msg('<span class="bspin"></span>',TS.readMsg,'');
+  case 'writing':return `<div class="sc c"><span class="bspin"></span><p class="tt">Mise à jour en cours</p><div class="prog"><i></i></div><p class="warn">Ne retirez pas votre carte</p></div>`;
+  case 'done':return msg(I.ok,TS.done,TS.doneSub);
+  case 'show':return `<div class="sc"><p class="tt">Carte Vitale lue</p><dl class="dl"><dt>Nom</dt><dd>DURAND Camille</dd><dt>N° sécu</dt><dd>2 91 03 69 123 456 78</dd><dt>Régime</dt><dd>Général</dd><dt>Caisse</dt><dd>CPAM 691</dd><dt>Ayants droit</dt><dd>2</dd></dl><p class="ts">Données fictives · carte non modifiée</p></div>`;
+  case 'err':return msg(I.ko,TS.err.t,TS.err.m);
+  case 'appchoice':return `<div class="sc"><p class="tt">Appli carte Vitale</p><p class="ts">Choisissez comment la présenter.</p><button class="tb p" data-act="nfc">${I.phone}<span>Sans contact<small>Approcher le téléphone</small></span></button><button class="tb" data-act="qr">${I.qr}<span>QR Code<small>Montrer le QR Code de l’appli</small></span></button>${cdTxt()}${cancelB}</div>`;
+  case 'nfc':return msg(I.waves,'Approchez votre téléphone','Appli carte Vitale ouverte, contre le haut du terminal.',cdTxt()+cancelB);
+  case 'qr':return `<div class="sc c"><div class="vf${TC.SCAN==='LASER'?' lz':''}"><i class="scan"></i></div><p class="tt">${TS.busy==='app'?'QR Code de l’appli':'Présentez le QR Code'}</p><p class="ts">${TC.SCAN==='LASER'?'Lecteur laser':'Caméra'} · <b id="cdT">${TS.left}</b> s</p>${cancelB}</div>`;
+  case 'qrok':return `<div class="sc c"><div class="vf">${qrSvg(0,0,92,'position:relative')}</div><p class="tt">QR Code lu</p></div>`;
+  case 'pay':return msg(I.cb.replace('<svg ','<svg style="width:60px;height:60px;color:#0f6b45" '),'Paiement par carte','Ouverture de '+(TC.LIEN_CB==2?'Nepting':'PAX FRv6')+'…');
+ }
+ return '';
+}
+function tscr(){
+ const full=TC.MODE_BORNE||TC.MODE_MASTER;
+ const sb=full?'':`<div class="sb"><span id="clk">${hhmm(new Date())}</span><span>Wi-Fi · 86 %</span></div>`;
+ const ab=`<div class="ab"><b>NEO SV+</b>${TC.MODE_BORNE?'<span class="tag">Borne</span>':TC.MODE_MASTER?'<span class="tag">Principale</span>':''}${TC.MODE_BORNE?'':I.gear}</div>`;
+ return sb+ab+tbody()+(full?'':'<div class="nb"><i></i><i></i><i></i></div>');
+}
+const WAITS=['card','appchoice','nfc','qr'];
+function pat(){
+ const w=TS.busy&&WAITS.includes(TS.screen);
+ $('#pa-card').disabled=TS.screen!=='card';
+ $('#pa-nfc').disabled=!['appchoice','nfc'].includes(TS.screen);
+ $('#pa-qr').disabled=!['appchoice','qr'].includes(TS.screen);
+ $('#pa-cancel').disabled=!w;$('#pa-wait').disabled=!w;
+ const td=$('#tdot');if(td)td.classList.toggle('on',w);
+ let h;
+ if(!TS.busy)h=TS.note||(TS.logged?'Rien en cours. Choisissez une action sur l’écran de la borne, ou touchez l’écran du terminal.':'Session fermée sur le terminal : il refusera toutes les demandes. Ouvrez la session dans Réglages, ou sur l’écran du terminal.');
+ else if(TS.screen==='writing')h='Écriture sur la carte : le terminal ne s’interrompt jamais pendant cette étape.';
+ else if(TS.screen==='card')h='Le terminal attend la carte Vitale.';
+ else if(TS.screen==='appchoice')h='La personne choisit sur le terminal : sans contact ou QR Code.';
+ else if(TS.screen==='nfc')h='Le terminal attend le téléphone.';
+ else if(TS.screen==='qr')h='Le terminal attend un QR Code.';
+ else h='Lecture en cours…';
+ $('#hint').textContent=h;
+}
+function tdraw(){$('#screen').innerHTML=tscr();pat()}
+const out=r=>setTimeout(()=>{if(B.mode==='sim')onLine(r)},180);
+function tset(k,v){TC[k]=v;if(!TS.busy)tdraw();out('OK')}
+function handle(line){
+ const a=line.trim().split(/\s+/),w=a.shift(),n=a.length,v=a[0];
+ if(TS.busy)return out('ERR_OCCUPE');
+ if(!TS.logged&&w!=='CDE_LOGIN')return out('ERR_LOGIN');
+ const bin=k=>(n===1&&/^[01]$/.test(v))?tset(k,+v):out('ERR_CDE');
+ switch(w){
+  case 'CDE_MAJ_CV':return n?out('ERR_CDE'):start('maj',true);
+  case 'CDE_LIRE_CV':return n?out('ERR_CDE'):start('lire',true);
+  case 'CDE_LIRE_APP_CV':return n?out('ERR_CDE'):start('app',true);
+  case 'CDE_LIRE_QR':return n?out('ERR_CDE'):start('qr',true);
+  case 'CDE_LOGIN':
+   if(n!==2)return out('ERR_CDE');
+   if(a[1].length<4)return out('ERR_LOGIN');
+   TS.logged=true;TS.user=a[0];TS.screen='home';tdraw();return out('OK');
+  case 'CDE_LOGOUT':if(n)return out('ERR_CDE');TS.logged=false;TS.screen='login';tdraw();return out('OK');
+  case 'CDE_NUM_SERIE':return out(n?'ERR_CDE':SERIE);
+  case 'CDE_PARAMS_RECUP':return out(n?'ERR_CDE':`CONF_DELAI=${TC.DELAI};CONF_MODE_BORNE=${TC.MODE_BORNE};CONF_MODE_MASTER=${TC.MODE_MASTER};CONF_APP_BOOT=${TC.APP_BOOT};CONF_CV_SEULE=${TC.CV_SEULE};CONF_LECTURE_CV=${TC.LECTURE_CV};CONF_SCAN=${TC.SCAN};CONF_LIEN_CB=${TC.LIEN_CB};CONF_COM=${TC.COM};CDE_IP_REDIR=${TC.REDIR}`);
+  case 'CONF_DELAI':return(n===1&&/^\d+$/.test(v)&&+v>=10&&+v<=300)?tset('DELAI',+v):out('ERR_CDE');
+  case 'CONF_MODE_BORNE':return bin('MODE_BORNE');
+  case 'CONF_MODE_MASTER':return bin('MODE_MASTER');
+  case 'CONF_APP_BOOT':return bin('APP_BOOT');
+  case 'CONF_CV_SEULE':return bin('CV_SEULE');
+  case 'CONF_LECTURE_CV':return bin('LECTURE_CV');
+  case 'CONF_SCAN_CAMERA':case 'CONF_SCAN_LASER':return n?out('ERR_CDE'):tset('SCAN',w.slice(10));
+  case 'CONF_LIEN_CB':return(n===1&&/^[012]$/.test(v))?tset('LIEN_CB',+v):out('ERR_CDE');
+  case 'CONF_COM':return(n===1&&/^\d{1,3}$/.test(v)&&+v<=255)?tset('COM',+v):out('ERR_CDE');
+  case 'CDE_IP_REDIR':
+   if(n===0)return tset('REDIR','');
+   if(n===2&&/^(\d{1,3}\.){3}\d{1,3}$/.test(a[0])&&/^\d{1,5}$/.test(a[1])&&+a[1]<=65535)return tset('REDIR',a[0]+' '+a[1]);
+   return out('ERR_CDE');
+ }
+ return out('ERR_CDE');
+}
+const stopCd=()=>{clearInterval(TS.cd);TS.cd=null};
+function tickCd(){
+ TS.left--;const t=$('#cdT');if(t)t.textContent=TS.left;
+ const r=$('#cdR');if(r)r.style.strokeDashoffset=213.6*(1-TS.left/TC.DELAI);
+ if(TS.left<=0)expire();
+}
+const cardIn=()=>$('#card').classList.add('in'),cardOut=()=>$('#card').classList.remove('in');
+function start(kind,remote){
+ clearTimeout(TS.homeT);cardOut();
+ TS.busy=kind;TS.remote=remote;TS.note='';
+ TS.screen=kind==='app'?'appchoice':kind==='qr'?'qr':'card';
+ TS.left=TC.DELAI;stopCd();TS.cd=setInterval(tickCd,1000);
+ tdraw();
+}
+function finish(r){
+ const remote=TS.remote,kind=TS.busy;
+ TS.busy=null;stopCd();
+ if(remote)out(r);
+ else if(r.startsWith('_CAR_LUS_')){
+  if(TC.COM||TC.REDIR){TS.note='Lecture envoyée au poste, sans qu’il l’ait demandée.';out(r)}
+  else TS.note='Lecture faite au terminal, non transmise : aucun envoi vers le poste n’est réglé (Réglages › Recevoir les lectures).';
+ } else TS.note='Opération lancée sur le terminal : le résultat reste sur le terminal, rien n’est envoyé au poste.';
+ tdraw();
+ TS.homeT=setTimeout(()=>{if(!TS.busy){TS.screen=TS.logged?'home':'login';cardOut();tdraw()}},kind==='lire'?6000:3800);
+}
+function expire(){stopCd();TS.err={t:'Délai dépassé',m:'Rien n’a été présenté à temps.'};TS.screen='err';finish('ERR_DELAI')}
+function cancelOp(){if(!(TS.busy&&WAITS.includes(TS.screen)))return;stopCd();TS.err={t:'Opération annulée',m:'Annulée sur le terminal.'};TS.screen='err';finish('ERR_ANNUL')}
+function insertCard(){
+ if(TS.screen!=='card')return;
+ stopCd();cardIn();TS.screen='reading';TS.readMsg='Lecture de la carte…';tdraw();
+ setTimeout(()=>{
+  if(TS.scen==='illisible'){TS.err={t:'Lecture impossible',m:'La carte n’a pas pu être lue.'};TS.screen='err';return finish('ERR_LECTURE')}
+  if(TS.busy==='lire'){TS.screen='show';return finish('OK')}
+  if(TS.scen==='ajour'){TS.done='Carte déjà à jour';TS.doneSub='Vous pouvez retirer votre carte.';TS.screen='done';return finish('OK')}
+  TS.screen='writing';tdraw();
+  const refus=TS.scen==='refus';
+  setTimeout(()=>{
+   if(refus){TS.err={t:'Mise à jour refusée',m:'Motif : le service de mise à jour a refusé l’opération.'};TS.screen='err';return finish('ERR_MAJ')}
+   TS.done='Carte mise à jour';TS.doneSub='Vous pouvez retirer votre carte.';TS.screen='done';finish('OK');
+  },refus?2500:5000);
+ },1200);
+}
+function presentPhone(){
+ if(!['appchoice','nfc'].includes(TS.screen))return;
+ stopCd();TS.screen='reading';TS.readMsg='Lecture sans contact…';tdraw();
+ setTimeout(()=>{TS.done='Appli carte Vitale lue';TS.doneSub='Vous pouvez reprendre votre téléphone.';TS.screen='done';finish('_CAR_LUS_'+APP)},1000);
+}
+function presentQR(){
+ if(!['appchoice','qr'].includes(TS.screen))return;
+ stopCd();const app=TS.busy==='app';TS.screen='qrok';tdraw();
+ setTimeout(()=>finish('_CAR_LUS_'+(app?APP:QRT)),900);
+}
+$('#scen').addEventListener('change',e=>{TS.scen=e.target.value});
+$('#pa-card').addEventListener('click',insertCard);
+$('#pa-nfc').addEventListener('click',presentPhone);
+$('#pa-qr').addEventListener('click',presentQR);
+$('#pa-cancel').addEventListener('click',cancelOp);
+$('#pa-wait').addEventListener('click',()=>{if(TS.busy&&WAITS.includes(TS.screen))expire()});
+$('#screen').addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;
+ if(k==='login'){TS.logged=true;TS.user='pharmacie-01';TS.screen='home';tdraw();return}
+ if(k==='cancel')return cancelOp();
+ if((k==='nfc'||k==='qr')&&TS.screen==='appchoice'){TS.screen=k;tdraw();return}
+ if(TS.busy)return;
+ if(k==='pay'){clearTimeout(TS.homeT);TS.screen='pay';tdraw();TS.homeT=setTimeout(()=>{if(!TS.busy){TS.screen='home';tdraw()}},2500);return}
+ if(k==='maj'||k==='lire'||k==='app')start(k,false);
+});
+
+/* ================= Logiciel de la borne ================= */
+const B={mode:'sim',connected:true,pending:null,op:null,view:'home',res:null,t0:0,back:0,serie:'',session:'',p:{delai:30,borne:0,master:0,boot:1,cvseule:0,lecture:0,scan:'CAMERA',cb:0,com:0,redir:'',raw:''}};
+const SER={port:null,reader:null,writer:null,buf:''};
+const lines=[];
+function log(d,txt,o={}){
+ const at=new Date(),li=document.createElement('li');
+ const t=document.createElement('time');t.textContent=hms(at);
+ const a=document.createElement('span');a.textContent=d;a.className=d==='→'?'o':d==='←'?'i':'q';
+ const x=document.createElement('span');x.className='tx'+(d==='·'?' q':'');
+ const c=document.createElement('code');c.textContent=txt;x.append(c);
+ if(o.cr){const r=document.createElement('span');r.className='cr';r.textContent='\\r\\n';x.append(r)}
+ if(o.note){const n=document.createElement('span');n.className='nt';n.textContent='  '+o.note;x.append(n)}
+ li.append(t,a,x);const ol=$('#log');ol.append(li);ol.scrollTop=ol.scrollHeight;
+ lines.push(`${hms(at)} ${d} ${txt}${o.cr?'\\r\\n':''}${o.note?'  ('+o.note+')':''}`);
+}
+function write(line){
+ if(B.mode==='sim'){setTimeout(()=>handle(line),180);return}
+ if(SER.writer)SER.writer.write(new TextEncoder().encode(line+'\r\n')).catch(()=>usbLost());
+}
+function raw(cmd,ms){
+ return new Promise((res,rej)=>{
+  if(B.mode==='usb'&&!B.connected)return rej('__DISC');
+  const timer=setTimeout(()=>{if(B.pending&&B.pending.timer===timer){B.pending=null;log('·',`Pas de réponse après ${ms/1000} s`);rej('__TIMEOUT');status()}},ms);
+  B.pending={cmd,res,rej,timer};
+  log('→',cmd.startsWith('CDE_LOGIN ')?cmd.replace(/\S+$/,'••••'):cmd,{cr:1});
+  write(cmd);status();
+ });
+}
+let chain=Promise.resolve();
+function ask(cmd,ms=10000){const p=chain.then(()=>raw(cmd,ms));chain=p.catch(()=>{});return p}
+function onLine(l){
+ const p=B.pending,readCmd=p&&/^CDE_LIRE_(APP_CV|QR)$/.test(p.cmd);
+ if(p&&(!l.startsWith('_CAR_LUS_')||readCmd)){
+  log('←',l,{cr:1});clearTimeout(p.timer);B.pending=null;
+  if(p.cmd.startsWith('CDE_LOGIN')){if(l==='OK')B.session='open'}
+  else if(l==='ERR_LOGIN')B.session='closed';
+  else if(p.cmd==='CDE_LOGOUT'){if(l==='OK')B.session='closed'}
+  else B.session='open';
+  p.res(l);status();
+ } else if(l.startsWith('_CAR_LUS_')){log('←',l,{cr:1,note:'envoyée par le terminal, sans demande'});unsolicited(l)}
+ else log('←',l,{cr:1,note:'reçue alors qu’aucune demande n’était en cours'});
+}
+function failPending(code){const p=B.pending;if(p){clearTimeout(p.timer);B.pending=null;p.rej(code);status()}}
+async function usbConnect(){
+ const m=$('#usbMsg');m.className='rs';
+ if(!('serial' in navigator)){m.className='rs bad';m.textContent='Ce navigateur ne donne pas accès aux ports USB. Ouvrez index.html dans Chrome ou Edge.';return}
+ try{
+  const port=await navigator.serial.requestPort();
+  await port.open({baudRate:115200,dataBits:8,parity:'none',stopBits:1});
+  SER.port=port;SER.writer=port.writable.getWriter();SER.buf='';B.connected=true;
+  log('·','Port USB ouvert : 115200 bauds, 8 bits, sans parité, 1 bit de stop');
+  m.className='rs ok';m.textContent='Terminal relié.';
+  readLoop(port);renderAll();refresh();
+ }catch(e){
+  m.className='rs bad';
+  m.textContent=e.name==='NotFoundError'?'Aucun port choisi.':e.name==='SecurityError'?'L’accès USB est bloqué dans cet aperçu. Téléchargez index.html et ouvrez-le dans Chrome ou Edge.':'Impossible d’ouvrir le port : '+e.message;
+ }
+}
+async function readLoop(port){
+ const dec=new TextDecoder();
+ while(port.readable&&SER.port===port){
+  SER.reader=port.readable.getReader();
+  try{for(;;){const {value,done}=await SER.reader.read();if(done)break;SER.buf+=dec.decode(value,{stream:true});let i;while((i=SER.buf.indexOf('\n'))>=0){const l=SER.buf.slice(0,i).replace(/\r/g,'').trim();SER.buf=SER.buf.slice(i+1);if(l)onLine(l)}}}
+  catch(e){log('·','Liaison USB interrompue : '+e.message)}
+  finally{try{SER.reader.releaseLock()}catch(e){}}
+ }
+ if(SER.port===port)usbLost();
+}
+function usbLost(){if(!SER.port&&!B.connected)return;SER.port=null;SER.writer=null;B.connected=false;log('·','Terminal USB déconnecté');failPending('__DISC');renderAll()}
+async function usbDisconnect(){
+ const p=SER.port;SER.port=null;B.connected=false;failPending('__DISC');
+ try{await SER.reader?.cancel()}catch(e){}
+ try{SER.writer?.releaseLock()}catch(e){}
+ try{await p?.close()}catch(e){}
+ SER.writer=null;if(p)log('·','Port USB fermé');renderAll();
+}
+if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{if(e.target===SER.port)usbLost()});
+function applyParams(line){
+ const o={};line.split(';').forEach(kv=>{const i=kv.indexOf('=');if(i>0)o[kv.slice(0,i).trim()]=kv.slice(i+1).trim()});
+ const P=B.p,b=k=>o[k]==='1'?1:0;
+ if(o.CONF_DELAI)P.delai=+o.CONF_DELAI||P.delai;
+ if('CONF_MODE_BORNE' in o)P.borne=b('CONF_MODE_BORNE');
+ if('CONF_MODE_MASTER' in o)P.master=b('CONF_MODE_MASTER');
+ if('CONF_APP_BOOT' in o)P.boot=b('CONF_APP_BOOT');
+ if('CONF_CV_SEULE' in o)P.cvseule=b('CONF_CV_SEULE');
+ if('CONF_LECTURE_CV' in o)P.lecture=b('CONF_LECTURE_CV');
+ if(o.CONF_SCAN)P.scan=/LASER/i.test(o.CONF_SCAN)?'LASER':'CAMERA';else if('CONF_SCAN_LASER' in o)P.scan=o.CONF_SCAN_LASER==='1'?'LASER':'CAMERA';
+ if('CONF_LIEN_CB' in o)P.cb=+o.CONF_LIEN_CB||0;
+ if('CONF_COM' in o)P.com=+o.CONF_COM||0;
+ if('CDE_IP_REDIR' in o)P.redir=o.CDE_IP_REDIR.replace(':',' ').trim();
+ P.raw=line;
+}
+async function refresh(){
+ try{
+  const s=await ask('CDE_NUM_SERIE');
+  if(s==='ERR_LOGIN'){B.serie=''}else if(!s.startsWith('ERR_')){B.serie=s;const pr=await ask('CDE_PARAMS_RECUP');if(pr.includes('='))applyParams(pr)}
+ }catch(e){}
+ renderAll();
+}
+const OPS={maj:'CDE_MAJ_CV',lire:'CDE_LIRE_CV',app:'CDE_LIRE_APP_CV',qr:'CDE_LIRE_QR'};
+async function run(op){
+ if(B.pending||B.op)return;
+ if(B.mode==='usb'&&!B.connected){B.view='nocon';renderK();return}
+ B.op=op;B.view='wait';B.t0=Date.now();renderAll();
+ let r;try{r=await ask(OPS[op],310000)}catch(e){r=typeof e==='string'?e:'__DISC'}
+ B.op=null;showResult(op,r);
+}
+function showResult(op,r){B.res={op,r};B.view='result';B.back=20;renderAll();if(MOB.matches&&document.body.dataset.v==='terminal'&&!$('#dr').classList.contains('open'))setTimeout(()=>{if(B.view==='result'&&document.body.dataset.v==='terminal')setTab('borne')},1400)}
+function goHome(){B.view='home';B.res=null;renderK()}
+function unsolicited(l){if(B.view==='wait')toast('Une lecture faite au terminal est arrivée pendant l’attente : voir le journal technique.');else showResult('push',l)}
+let toastT;
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},5000)}
+const IC={
+ maj:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="30" height="21" rx="3"/><rect x="8" y="14" width="7" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M31 33a8 8 0 0 1 13-5M44 23v5h-5"/><path d="M45 37a8 8 0 0 1-13 5M32 47v-5h5"/></svg>',
+ lire:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="40" height="27" rx="4"/><rect x="10" y="18" width="8" height="7" rx="1" fill="currentColor" stroke="none"/><path d="M24 19h14M24 25h14M10 31h28"/></svg>',
+ app:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="20" height="40" rx="4"/><path d="M15 38h6M34 17a9 9 0 0 1 0 14M39 12a16 16 0 0 1 0 24"/></svg>',
+ qr:'<svg viewBox="0 0 48 48" fill="currentColor"><path fill-rule="evenodd" d="M6 6h14v14H6zm3 3v8h8V9zm19-3h14v14H28zm3 3v8h8V9zM6 28h14v14H6zm3 3v8h8v-8z"/><path d="M28 28h5v5h-5zm5 5h5v5h-5zm5-5h4v5h-4zm-10 10h5v4h-5zm10 0h4v4h-4z"/></svg>'
+};
+const RI={
+ ok:'<svg viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="46" cy="46" r="40"/><path d="M29 47l12 12 23-25"/></svg>',
+ err:'<svg viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><circle cx="46" cy="46" r="40"/><path d="M46 26v26"/><circle cx="46" cy="64" r="1.5" fill="currentColor"/></svg>',
+ plug:'<svg viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="46" cy="46" r="40"/><path d="M38 26v12M54 26v12M32 38h28v8a14 14 0 0 1-28 0zM46 60v10"/></svg>'
+};
+const TILES=[
+ {op:'maj',p:1,t:'Mettre à jour ma carte Vitale',s:'Insérez la carte dans le terminal'},
+ {op:'lire',t:'Lire ma carte Vitale',s:'Voir les informations, sans mise à jour'},
+ {op:'app',t:'Présenter l’appli carte Vitale',s:'Avec votre téléphone : sans contact ou QR Code'},
+ {op:'qr',t:'Scanner un QR Code',s:'Rendez-vous, ordonnance ou tout autre QR Code'}];
+const ground='<ellipse cx="110" cy="190" rx="74" ry="7" fill="rgba(0,0,0,.12)"/>';
+const ILL={
+ card:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<g class="bob"><rect x="80" y="140" width="60" height="40" rx="5" fill="#178a50"/><path d="M114 180a30 30 0 0 1 26-22v17a5 5 0 0 1-5 5z" fill="#f5c518"/></g><use href="#mt" x="70" y="8" width="80" height="147"/><path d="M178 178v-40m-9 9 9-9 9 9" fill="none" stroke="var(--vg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ app:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<use href="#mt" x="30" y="30" width="86" height="158"/><path d="M128 74a16 16 0 0 1 0 22M138 66a28 28 0 0 1 0 38" fill="none" stroke="var(--vg)" stroke-width="4" stroke-linecap="round"/><g class="bob"><rect x="150" y="34" width="50" height="92" rx="8" fill="#14191c"/><rect x="155" y="44" width="40" height="72" rx="3" fill="#fff"/><rect x="155" y="44" width="40" height="12" fill="#0f6b45"/><rect x="163" y="66" width="24" height="24" rx="3" fill="#178a50"/><path d="M175 90a14 14 0 0 1 12-10v7a3 3 0 0 1-3 3z" fill="#f5c518"/></g></svg>`,
+ qr:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<use href="#mt" x="30" y="30" width="86" height="158"/><g class="bob"><rect x="132" y="40" width="72" height="88" rx="6" fill="#fff" stroke="#cfd8d3" stroke-width="2"/>${qrSvg(142,50,52)}<rect x="144" y="110" width="48" height="6" rx="3" fill="#e3ebe6"/></g></svg>`
+};
+function waitText(op){
+ const card=['Glissez la carte en bas du terminal, puce en premier.'];
+ if(op==='maj')return {t:'Insérez votre carte Vitale dans le terminal',s:card.concat('Laissez-la en place pendant la mise à jour.','Retirez-la quand le terminal vous l’indique.'),w:'Ne retirez pas votre carte avant la fin de la mise à jour.',what:'la carte',ill:ILL.card};
+ if(op==='lire')return {t:'Insérez votre carte Vitale dans le terminal',s:card.concat('Les informations de la carte s’affichent sur le terminal.','Retirez la carte ensuite.'),what:'la carte',ill:ILL.card};
+ if(op==='app')return {t:'Présentez l’appli carte Vitale',s:['Ouvrez l’appli carte Vitale sur votre téléphone.','Sur le terminal, choisissez « Sans contact » ou « QR Code ».','Approchez le téléphone du terminal, ou montrez le QR Code.'],what:'votre téléphone',ill:ILL.app};
+ return {t:'Présentez le QR Code au terminal',s:[B.p.scan==='LASER'?'Tenez le QR Code face au lecteur laser du terminal.':'Tenez le QR Code face à la caméra du terminal, à une dizaine de centimètres.','Attendez la confirmation sur l’écran du terminal.'],what:'le QR Code',ill:ILL.qr};
+}
+function explain(op,r){
+ const data=r.startsWith('_CAR_LUS_')?r.slice(9):'';
+ if(r==='OK'){
+  if(op==='lire')return {tone:'ok',t:'Carte lue',x:'Les informations de la carte s’affichent sur l’écran du terminal. Vous pouvez retirer votre carte.'};
+  if(op==='maj')return {tone:'ok',t:'Votre carte Vitale est à jour',x:'Vous pouvez retirer votre carte du terminal.'};
+  return {tone:'ok',t:'C’est fait',x:'Le terminal a confirmé l’opération.'};
+ }
+ if(data){
+  if(op==='app')return {tone:'ok',t:'Appli carte Vitale lue',x:'Vos informations ont bien été transmises. Vous pouvez reprendre votre téléphone.',data};
+  if(op==='qr')return {tone:'ok',t:'QR Code lu',x:'Le contenu du QR Code a bien été transmis.',data};
+  return {tone:'ok',t:'Lecture reçue du terminal',x:'Une lecture lancée directement sur le terminal vient d’arriver sur ce poste.',data};
+ }
+ const M={
+  ERR_MAJ:{tone:'err',t:'La mise à jour n’a pas pu se faire',x:'La raison s’affiche sur l’écran du terminal. Vous pouvez réessayer, ou demander de l’aide à l’accueil.',retry:1},
+  ERR_LECTURE:{tone:'err',t:'Votre carte n’a pas pu être lue',x:'Retirez la carte, réinsérez-la puce en premier, puis réessayez.',retry:1},
+  ERR_DELAI:{tone:'warn',t:'Le temps est écoulé',x:'Rien n’a été présenté au terminal à temps. Vous pouvez recommencer.',retry:1},
+  ERR_ANNUL:{tone:'warn',t:'Opération annulée',x:'L’opération a été annulée sur le terminal.',retry:1},
+  ERR_OCCUPE:{tone:'warn',t:'Le terminal est occupé',x:'Une autre opération est en cours sur le terminal. Patientez un instant, puis réessayez.',retry:1},
+  ERR_LOGIN:{tone:'err',t:'Le terminal n’est pas prêt',x:'NEO SV+ n’est pas connectée, ou sa licence n’est pas active. Prévenez le personnel.',staff:1},
+  ERR_CDE:{tone:'err',t:'Demande non reconnue',x:'Le terminal n’a pas compris la demande. Vérifiez la version de NEO SV+ installée.'},
+  __TIMEOUT:{tone:'err',t:'Le terminal ne répond pas',x:'Aucune réponse au bout de 5 minutes. Vérifiez que le terminal est allumé et bien relié.',retry:1},
+  __DISC:{tone:'err',t:'Terminal déconnecté',x:'La liaison avec le terminal a été coupée. Vérifiez le câble, puis reconnectez le terminal.',staff:1}
+ };
+ return M[r]||{tone:'warn',t:'Réponse inattendue',x:'Le terminal a répondu quelque chose d’imprévu.',data:r};
+}
+function ready(){return !(B.mode==='usb'&&!B.connected)}
+function renderK(){
+ const k=$('#kb');let h='';
+ if(B.view==='home'){
+  const dis=B.pending||!ready()?' disabled':'';
+  h=`<div class="hello"><h1>Bonjour, que souhaitez-vous faire ?</h1><p>Touchez une des propositions ci-dessous.</p></div><div class="tiles">${TILES.map(t=>`<button type="button" class="tile${t.p?' p':''}" data-op="${t.op}"${dis}>${IC[t.op]}<span><b>${t.t}</b><small>${t.s}</small></span></button>`).join('')}</div>`;
+  if(!ready())h+=`<p class="kwarn"><span>Le terminal n’est pas connecté à ce poste.</span><button type="button" class="sbtn" data-go="set">Connecter le terminal</button></p>`;
+  else if(B.session==='closed')h+=`<p class="kwarn"><span>Le terminal n’est pas prêt : la session NEO SV+ est fermée.</span><button type="button" class="sbtn" data-go="set">Ouvrir la session</button></p>`;
+ } else if(B.view==='wait'){
+  const W=waitText(B.op);
+  h=`<div class="wait"><div class="ill">${W.ill}</div><div><h1>${W.t}</h1>${B.mode==='sim'?'<button type="button" class="kb1 mob" data-go="term">Aller au terminal pour jouer le patient</button>':''}<ol class="steps">${W.s.map(x=>`<li>${x}</li>`).join('')}</ol>${W.w?`<p class="wb">${W.w}</p>`:''}<p class="meta">Vous avez ${B.p.delai} secondes pour présenter ${W.what}. Attente : <b id="el">${Math.round((Date.now()-B.t0)/1000)}</b> s</p><p class="meta">Pour annuler, appuyez sur « Annuler » sur l’écran du terminal.</p></div></div>`;
+ } else if(B.view==='result'){
+  const {op,r}=B.res,E=explain(op,r);
+  const retry=E.retry&&OPS[op]?`<button type="button" class="kb1" data-op="${op}">Réessayer</button>`:'';
+  const staff=E.staff?`<button type="button" class="kb2" data-go="set">Réglages du terminal</button>`:'';
+  h=`<div class="res ${E.tone}"><div class="ri">${E.tone==='ok'?RI.ok:RI.err}</div><h1>${E.t}</h1><p class="rx">${E.x}</p>${E.data?`<div class="data"><span>Données transmises au logiciel</span><code>${esc(E.data)}</code></div>`:''}<div class="ra">${retry}${staff}<button type="button" class="kb2${retry?'':' pri'}" data-go="home">Terminer</button></div><p class="meta">Retour à l’accueil dans <b id="bk">${B.back}</b> s · réponse du terminal : <code>${esc(r.startsWith('__')?'aucune':r.length>28?r.slice(0,27)+'…':r)}</code></p></div>`;
+ } else if(B.view==='nocon'){
+  h=`<div class="res warn"><div class="ri">${RI.plug}</div><h1>Le terminal n’est pas connecté</h1><p class="rx">Reliez le terminal à ce poste par câble USB, puis choisissez son port dans les réglages.</p><div class="ra"><button type="button" class="kb1" data-go="set">Connecter le terminal</button><button type="button" class="kb2" data-go="home">Retour</button></div></div>`;
+ }
+ k.innerHTML=h;status();
+}
+function status(){
+ let t='Terminal prêt',c='';
+ if(!ready()){t='Terminal non connecté';c='bad'}
+ else if(B.pending||B.op){t='Terminal occupé';c='busy'}
+ else if(B.session==='closed'){t='Session NEO SV+ fermée';c='bad'}
+ $('#kst').className='kst '+c;$('#kstT').textContent=t;
+ $$('.tile').forEach(b=>{b.disabled=!!B.pending||!ready()});
+ const chip=$('#chip');
+ chip.className='chip'+(ready()?'':' bad');
+ $('#chipT').innerHTML=(B.mode==='sim'?'Simulation':'USB')+(ready()?(B.serie?'<span class="cs"> · terminal '+esc(B.serie)+'</span>':''):' · non connecté');
+ syncSet();
+}
+function syncSet(){
+ const P=B.p,off=!!B.op||!ready();
+ $('#busyNote').hidden=!B.op;
+ $$('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===B.mode));
+ $('#usbBox').hidden=B.mode!=='usb';
+ $('#usbOff').disabled=!B.connected||B.mode!=='usb';
+ if(!HAS_SERIAL){$('#modeSeg [data-m=usb]').disabled=B.mode!=='usb';$('#noSer').hidden=false}
+ $$('#pSet .sw, #pSet .seg[data-k] button, #iDelai, #iCom, #iIp, #iPort, #bPing, #bLogin, #bLogout, #bReload, #lgId, #lgPw').forEach(el=>{el.disabled=off});
+ const on={borne:P.borne,master:P.master,boot:P.boot,cvseule:P.cvseule,lecture:P.lecture,com:P.com>0,redir:!!P.redir};
+ $$('#pSet .sw').forEach(s=>s.setAttribute('aria-checked',!!on[s.dataset.k]));
+ $$('#pSet .seg[data-k] button').forEach(b=>{const k=b.parentNode.dataset.k;b.setAttribute('aria-pressed',k==='scan'?b.dataset.v===P.scan:+b.dataset.v===P.cb)});
+ const di=$('#iDelai');if(document.activeElement!==di)di.value=P.delai;
+ if(P.com&&document.activeElement!==$('#iCom'))$('#iCom').value=P.com;
+ if(P.redir){const [ip,pt]=P.redir.split(' ');if(document.activeElement!==$('#iIp'))$('#iIp').value=ip||'';if(pt&&document.activeElement!==$('#iPort'))$('#iPort').value=pt}
+ $('#vSerie').textContent=B.serie||'—';
+ $('#vSess').textContent=B.session==='open'?'Ouverte':B.session==='closed'?'Fermée ou licence inactive : le terminal refuse les demandes':'Pas encore vérifiée';
+ $('#vRaw').textContent=P.raw||'—';
+}
+function sideUpdate(){
+ $('#simside').hidden=B.mode!=='sim';$('#realside').hidden=B.mode!=='usb';
+ $('#realT').textContent=B.connected?'Terminal relié en USB'+(B.serie?' (n° '+B.serie+')':'')+'. Les opérations se font sur le vrai terminal.':'Aucun terminal relié. Branchez-le en USB (mode POSVCOM), puis choisissez son port.';
+ $('#realGo').hidden=B.connected;
+}
+function renderAll(){renderK();sideUpdate()}
+const LBL={delai:'Temps pour présenter la carte',borne:'Mode borne',master:'Application principale',boot:'Ouverture au démarrage',cvseule:'Carte Vitale uniquement',lecture:'Bouton Lecture carte Vitale',scan:'Lecture des QR Codes',cb:'Bouton Paiement par carte',com:'Envoi par câble USB',redir:'Envoi par le réseau'};
+const WHY={ERR_LOGIN:'refusé, la session NEO SV+ est fermée.',ERR_CDE:'refusé, valeur non valide.',ERR_OCCUPE:'terminal occupé, réessayez dans un instant.',__TIMEOUT:'pas de réponse du terminal.',__DISC:'terminal non connecté.'};
+async function conf(k,cmd,val,sid){
+ const el=$('#'+sid);el.className='rs';el.textContent=LBL[k]+' : envoi…';
+ let r;try{r=await ask(cmd)}catch(e){r=e}
+ if(r==='OK'){B.p[k]=val;el.className='rs ok';el.textContent=LBL[k]+' : enregistré.'}
+ else{el.className='rs bad';el.textContent=LBL[k]+' : '+(WHY[r]||'réponse inattendue ('+r+').')}
+ status();
+}
+const TOG={borne:'CONF_MODE_BORNE',master:'CONF_MODE_MASTER',boot:'CONF_APP_BOOT',cvseule:'CONF_CV_SEULE',lecture:'CONF_LECTURE_CV'};
+const comCmd=on=>{const n=Math.max(1,Math.min(255,parseInt($('#iCom').value,10)||4));return [on?'CONF_COM '+n:'CONF_COM 0',on?n:0]};
+const redirCmd=on=>{const ip=$('#iIp').value.replace(/\s/g,''),pt=$('#iPort').value.replace(/\s/g,'');return [on?`CDE_IP_REDIR ${ip} ${pt}`:'CDE_IP_REDIR',on?ip+' '+pt:'']};
+$$('#pSet .sw').forEach(s=>s.addEventListener('click',()=>{
+ const k=s.dataset.k,nv=s.getAttribute('aria-checked')!=='true';
+ if(TOG[k])return conf(k,TOG[k]+' '+(nv?1:0),nv?1:0,'rsConf');
+ if(k==='com'){const [c,v]=comCmd(nv);return conf('com',c,v,'rsRecv')}
+ if(k==='redir'){const [c,v]=redirCmd(nv);return conf('redir',c,v,'rsRecv')}
+}));
+$$('#pSet .seg[data-k] button').forEach(b=>b.addEventListener('click',()=>{
+ const k=b.parentNode.dataset.k,v=b.dataset.v;
+ if(k==='scan')conf('scan',v==='LASER'?'CONF_SCAN_LASER':'CONF_SCAN_CAMERA',v,'rsConf');
+ else conf('cb','CONF_LIEN_CB '+v,+v,'rsConf');
+}));
+$('#iDelai').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(v>=10&&v<=300)conf('delai','CONF_DELAI '+v,v,'rsConf');else{$('#rsConf').className='rs bad';$('#rsConf').textContent='Le temps doit être compris entre 10 et 300 secondes.';e.target.value=B.p.delai}});
+$('#iCom').addEventListener('change',()=>{if(B.p.com){const [c,v]=comCmd(true);conf('com',c,v,'rsRecv')}});
+['#iIp','#iPort'].forEach(s=>$(s).addEventListener('change',()=>{if(B.p.redir){const [c,v]=redirCmd(true);conf('redir',c,v,'rsRecv')}}));
+$('#bPing').addEventListener('click',async()=>{const m=$('#sessMsg');let r;try{r=await ask('CDE_NUM_SERIE')}catch(e){r=e}if(!r.startsWith('ERR_')&&!r.startsWith('__')){B.serie=r;m.className='rs ok';m.textContent='Le terminal répond.'}else{m.className='rs bad';m.textContent=r==='ERR_LOGIN'?'Le terminal répond, mais la session NEO SV+ est fermée.':'Le terminal ne répond pas correctement : '+(WHY[r]||r)}status()});
+$('#bLogin').addEventListener('click',async()=>{
+ const m=$('#sessMsg'),id=$('#lgId').value.replace(/\s/g,''),pw=$('#lgPw').value.replace(/\s/g,'');
+ if(!id||!pw){m.className='rs bad';m.textContent='Renseignez l’identifiant et le mot de passe.';return}
+ let r;try{r=await ask(`CDE_LOGIN ${id} ${pw}`)}catch(e){r=e}
+ if(r==='OK'){m.className='rs ok';m.textContent='Session ouverte.';$('#lgPw').value='';refresh()}
+ else{m.className='rs bad';m.textContent=r==='ERR_LOGIN'?'Refusé : identifiant ou mot de passe incorrect, ou licence inactive.':'Échec : '+(WHY[r]||r)}
+ status();
+});
+$('#bLogout').addEventListener('click',async()=>{const m=$('#sessMsg');let r;try{r=await ask('CDE_LOGOUT')}catch(e){r=e}if(r==='OK'){m.className='rs';m.textContent='Session fermée : le terminal refusera les demandes jusqu’à la prochaine connexion.'}else{m.className='rs bad';m.textContent='Échec : '+(WHY[r]||r)}renderK()});
+$('#bReload').addEventListener('click',refresh);
+$$('#modeSeg button').forEach(b=>b.addEventListener('click',async()=>{
+ const m=b.dataset.m;if(m===B.mode)return;
+ if(B.mode==='usb')await usbDisconnect();
+ failPending('__DISC');B.op=null;B.mode=m;B.connected=m==='sim';B.serie='';B.session='';B.view='home';
+ log('·',m==='sim'?'Mode simulation : terminal dessiné':'Mode terminal réel : choisissez le port USB');
+ renderAll();if(m==='sim')refresh();
+}));
+$('#usbGo').addEventListener('click',usbConnect);
+$('#realGo').addEventListener('click',()=>{openDr('set');usbConnect()});
+$('#usbOff').addEventListener('click',usbDisconnect);
+$('#kb').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.op)return run(b.dataset.op);
+ if(b.dataset.go==='home')return goHome();
+ if(b.dataset.go==='term')return setTab('terminal');
+ if(b.dataset.go==='set'){openDr('set');if(B.view==='nocon')goHome()}
+});
+function tab(t){$('#tSet').setAttribute('aria-selected',t==='set');$('#tLog').setAttribute('aria-selected',t==='log');$('#pSet').hidden=t!=='set';$('#pLog').hidden=t!=='log';$('#drT').textContent=t==='set'?'Réglages':'Journal technique';if(t==='log'){const ol=$('#log');ol.scrollTop=ol.scrollHeight}tabUI()}
+function openDr(t){$('#dr').classList.add('open');tab(t);if(!MOB.matches)$('#drX').focus()}
+function closeDr(){$('#dr').classList.remove('open');tabUI()}
+function tabUI(){
+ const open=$('#dr').classList.contains('open'),cur=open?($('#pSet').hidden?'log':'set'):document.body.dataset.v;
+ $$('#tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===cur))
+}
+function setTab(t){
+ if(t==='set'||t==='log')return openDr(t);
+ document.body.dataset.v=t;closeDr();scrollTo(0,0);
+}
+$('#tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)});
+$('#bSet').addEventListener('click',()=>openDr('set'));
+$('#bLog').addEventListener('click',()=>openDr('log'));
+$('#tSet').addEventListener('click',()=>tab('set'));
+$('#tLog').addEventListener('click',()=>tab('log'));
+$('#drX').addEventListener('click',closeDr);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDr()});
+$('#man').addEventListener('submit',async e=>{e.preventDefault();const i=$('#manIn'),c=i.value.trim().replace(/\s+/g,' ');if(!c)return;i.value='';try{await ask(c,/^CDE_(MAJ|LIRE)/.test(c)?310000:10000)}catch(x){}renderK()});
+function copyOld(txt){const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);return ok}
+const copy=(btn,txt)=>{
+ const done=ok=>{btn.textContent=ok?'Copié':'Copie refusée';setTimeout(()=>{btn.textContent='Copier'},1800)};
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(copyOld(txt)));
+ else done(copyOld(txt));
+};
+$('#cpLog').addEventListener('click',e=>copy(e.currentTarget,lines.join('\n')));
+$('#clLog').addEventListener('click',()=>{$('#log').innerHTML='';lines.length=0});
+setInterval(()=>{
+ const c=$('#clk');if(c)c.textContent=hhmm(new Date());
+ if(B.view==='wait'){const el=$('#el');if(el)el.textContent=Math.round((Date.now()-B.t0)/1000)}
+ if(B.view==='result'&&B.back>0){B.back--;const bk=$('#bk');if(bk)bk.textContent=B.back;if(B.back===0)goHome()}
+},1000);
+log('·','Mode simulation : terminal dessiné');
+tdraw();renderAll();refresh();
+}
+</script>
+</body>
+</html>

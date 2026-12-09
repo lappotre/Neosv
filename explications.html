@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEO SV+ expliqué</title>
+<meta name="claude:search" content="Document d'explication de la liaison entre un logiciel et l'application NEO SV+ sur terminal de paiement Android : principe en schéma, trois installations typiques illustrées (comptoir, borne, accueil), maquettes des écrans de la borne et du terminal, correspondance entre chaque réponse et le message affiché, référence du protocole texte (TCP port 9000 ou USB) avec exemples Python, et mode d'emploi du poste de test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a product explainer for integrators and decision makers: clear, concrete, complete
+   IDEA the integration kit that ships with the terminal: one route from software to card and back, then the screens, then the manual
+   PICTURE the route itself: software, terminal and card drawn as stations, the text line travelling between them
+   COLOUR deep Vitale green bands, white pages, Vitale yellow for the travelling line and warnings, coral for errors
+   TYPE Inter Tight 700 + Inter, JetBrains Mono for commands
+   LAYOUT hero band with the route; then full-width sections: scenes in three columns, screen galleries, tables; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1310);--ink:light-dark(#11201a,#e4eee8);--mut:light-dark(#526359,#9db1a6);--line:light-dark(#d9e3dd,#25342d);--panel:light-dark(#ffffff,#111b17);--soft:light-dark(#eef4f0,#17231e);--deep:light-dark(#0d3a2a,#071f17);--vg:light-dark(#0f7a4a,#45c985);--ok:light-dark(#11804c,#4fd08c);--err:light-dark(#c63d2b,#ff7d6b);--c1:light-dark(#c2d1c8,#2b3b34);--c2:light-dark(#9cb1a5,#22312a);--yel:#f5c518;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--disp:"Inter Tight",Inter,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--disp);letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,50px)}
+h2{font-size:clamp(28px,3.2vw,38px)}
+h3{font-size:20px;line-height:1.2}
+code{font-family:var(--mono)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hero{background:var(--deep);color:#f2f8f4}
+.nav{display:flex;gap:8px 18px;overflow-x:auto;align-items:center;margin-bottom:28px;padding-bottom:4px}
+.nav a{flex:none;color:#cfe3d7;text-decoration:none;font-size:15px;padding:6px 0;border-bottom:2px solid transparent}
+.nav a:hover{border-color:var(--yel);color:#fff}
+.nav .go{color:#1d1600;background:var(--yel);border:0;border-radius:9px;padding:8px 14px;font-weight:700;margin-right:auto}
+.nav .go:hover{color:#1d1600}
+.lede{margin:16px 0 0;color:#cfe3d7;max-width:66ch;font-size:18px}
+.route{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.7fr) minmax(0,1fr) minmax(90px,.45fr) minmax(0,1fr);align-items:center;margin-top:36px}
+.node{background:#fff;color:#14221b;border-radius:16px;padding:16px;text-align:center;box-shadow:0 14px 30px -20px rgba(0,0,0,.6)}
+.node svg{width:100%;max-width:170px;height:auto;display:block;margin:0 auto 10px}
+.node b{display:block;font:700 18px var(--disp)}
+.node span{display:block;font-size:14px;color:#4c5d54}
+.arr{position:relative;height:110px;display:flex;flex-direction:column;justify-content:center;gap:34px;padding:0 6px}
+.ln{position:relative;height:3px;border-radius:2px;background:var(--yel)}
+.ln::after{content:"";position:absolute;top:-6px;border:7.5px solid transparent}
+.ln.r::after{right:-4px;border-left:11px solid var(--yel);border-right:0}
+.ln.l{background:#6fe0a2}
+.ln.l::after{left:-4px;border-right:11px solid #6fe0a2;border-left:0}
+.ln em{position:absolute;left:50%;transform:translateX(-50%);font:600 13px var(--mono);font-style:normal;white-space:nowrap;bottom:9px;color:var(--yel)}
+.ln.l em{bottom:auto;top:9px;color:#6fe0a2}
+.steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:30px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps4 li{counter-increment:s;border-top:2px solid rgba(255,255,255,.2);padding-top:12px;color:#d9eadf;font-size:15px}
+.steps4 li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--yel);color:#1d1600;font-weight:700;margin-right:8px}
+.sub{margin:10px 0 0;color:var(--mut);max-width:72ch}
+.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px}
+.use svg{width:100%;height:auto;display:block;border-radius:12px}
+.use h3{margin:16px 0 6px}
+.use p{margin:0 0 10px;color:var(--mut)}
+.kv{font-size:14px;margin:4px 0}
+.kv code,.ref td code,.ref li code,.sub code,.tbl td code,.how code{font-size:13px;background:var(--soft);padding:1px 6px;border-radius:5px}
+.alt{background:var(--soft)}
+.alt .kv code,.alt td code,.alt li code,.alt .sub code{background:var(--bg)}
+.gh{margin:36px 0 14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px 20px;flex-wrap:wrap}
+.gh p{margin:0;color:var(--mut);font-size:15px}
+.kms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.km{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:240px}
+.kh2{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.kh2 b{font:700 13px var(--disp)}
+.kh2 span{display:inline-flex;align-items:center;gap:6px;color:var(--mut)}
+.kh2 i{width:7px;height:7px;border-radius:50%;background:#4fd08c}
+.kh2 i.y{background:var(--yel)}
+.kc{flex:1;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.kc h4{font:700 17px/1.15 var(--disp);margin:0;letter-spacing:-.01em}
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mt span{border-radius:8px;background:var(--soft);border:1px solid var(--line);padding:8px;font-size:13px;font-weight:700;line-height:1.2;min-height:54px}
+.mt span.p{background:var(--vg);border-color:var(--vg);color:var(--panel)}
+.kw{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center}
+.ybar{background:var(--yel);color:#1d1600;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px}
+.kr{align-items:center;text-align:center}
+.kr svg{width:46px;height:46px}
+.kr p{margin:0;font-size:13px;color:var(--mut)}
+.kb{display:inline-block;border-radius:9px;padding:7px 14px;font-weight:700;font-size:13px;background:var(--vg);color:var(--panel)}
+.kb.s{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.cap{margin-top:8px;font-size:14px}
+.cap b{display:block}
+.cap span{color:var(--mut)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 18px;justify-items:center}
+.shot{margin:0;width:250px}
+.tbody{position:relative;padding:30px 11px 54px;border-radius:30px 30px 38px 38px;background:linear-gradient(165deg,#3b4449,#1a1f23 55%,#111518);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -4px 0 rgba(0,0,0,.45)}
+.nfcm{position:absolute;top:7px;left:50%;width:30px;height:18px;margin-left:-15px;color:#7d888e}
+.screen{position:relative;aspect-ratio:9/15.5;background:#fff;color:#14221b;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 3px #07090b;font-size:13px;line-height:1.35}
+.slot{position:absolute;left:16%;right:16%;bottom:24px;height:7px;border-radius:4px;background:#050607}
+.sb{display:flex;justify-content:space-between;padding:3px 10px;font-size:12px;background:#0b4f33;color:#e7f5ec}
+.ab{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#0f6b45;color:#fff}
+.ab b{font:700 16px var(--disp);flex:1}
+.tag{font-size:12px;font-weight:600;background:var(--yel);color:#1d1600;border-radius:99px;padding:1px 8px}
+.sc{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px;overflow:hidden}
+.sc.c{align-items:center;justify-content:center;text-align:center}
+.nb{display:flex;justify-content:space-around;align-items:center;height:24px;flex:none;background:#f1f4f2;border-top:1px solid #e1e7e3}
+.nb i{width:10px;height:10px;border:2px solid #7c8a83;border-radius:2px}
+.nb i:nth-child(2){border-radius:50%}
+.tt{font:700 17px/1.2 var(--disp);margin:0}
+.ts{margin:0;color:#4c5d54;font-size:13px}
+.tb{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 10px;border-radius:10px;border:1px solid #d6e2db;background:#f4f8f5;text-align:left;font-size:14px;font-weight:600;color:#14221b}
+.tb small{display:block;font-weight:400;color:#5b6b63;font-size:12px}
+.tb.p{background:#0f6b45;border-color:#0f6b45;color:#fff}
+.tb.p small{color:#cfe8da}
+.tb svg{flex:none;width:26px;height:26px}
+.tb.cen{justify-content:center;width:auto;min-width:62%;min-height:42px;align-self:center}
+.tfoot{margin:auto 0 0;font-size:12px;color:#5b6b63;text-align:center}
+.ring{position:relative;width:84px;height:84px}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.rt{stroke:#e3ebe6}
+.rp{stroke:#0f6b45;stroke-linecap:round;stroke-dasharray:213.6}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font:700 24px var(--disp)}
+.big{width:60px;height:60px;flex:none}
+.bspin{width:54px;height:54px;border-radius:50%;border:5px solid #e3ebe6;border-top-color:#0f6b45}
+.prog{width:100%;height:8px;border-radius:4px;background:#e3ebe6;overflow:hidden}
+.prog i{display:block;height:100%;width:62%;background:#0f6b45}
+.warn{margin:0;background:#fff4c4;color:#5a4300;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px}
+.vf{width:128px;height:128px;position:relative;border-radius:10px;background:#1b2327;flex:none}
+.vf::before{content:"";position:absolute;inset:12px;border:2px solid rgba(255,255,255,.75);border-radius:6px}
+.vf i{position:absolute;left:14px;right:14px;top:46%;height:2px;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.ok-i{color:#11804c}
+.err-i{color:#c63d2b}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:13px;color:var(--mut);font-weight:600}
+tbody th{background:var(--soft);font:700 15px var(--disp);color:var(--ink)}
+.alt tbody th{background:var(--bg)}
+td:first-child code{white-space:nowrap}
+.tone{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.tone.ok{background:var(--ok)}
+.tone.er{background:var(--err)}
+.tone.wa{background:var(--yel)}
+.tbl{margin-top:24px}
+.ref{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 44px;margin-top:28px}
+.ref .full{grid-column:1/-1}
+.ref h3{margin:0 0 10px}
+.ref ul{margin:12px 0 0;padding-left:1.2em}
+.ref li{margin:4px 0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.cp{background:none;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;font-size:14px}
+pre{background:#0b1511;color:#d8eadf;border-radius:10px;padding:14px 16px;font:13px/1.6 var(--mono);overflow-x:auto;margin:0}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:26px}
+.how article{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.how h3{margin-bottom:10px}
+.how ol{margin:0;padding-left:1.2em}
+.how li{margin:6px 0}
+.how p{margin:10px 0 0;color:var(--mut);font-size:15px}
+.foot{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.foot p{margin:0}
+.foot a{color:var(--vg)}
+@media(max-width:900px){
+.route{grid-template-columns:minmax(0,1fr);max-width:420px}
+.arr{height:92px;flex-direction:row;justify-content:center;gap:70px;padding:6px 0}
+.ln{width:3px;height:100%}
+.ln.r::after{right:auto;top:auto;bottom:-4px;left:-6px;border:7.5px solid transparent;border-top:11px solid var(--yel);border-bottom:0}
+.ln.l::after{left:-6px;top:-4px;border:7.5px solid transparent;border-bottom:11px solid #6fe0a2;border-top:0}
+.ln em{left:auto;right:12px;transform:none;bottom:50%}
+.ln.l em{right:auto;left:12px;top:50%}
+.node svg{max-width:130px}
+.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.uses,.ref,.how{grid-template-columns:minmax(0,1fr)}
+.kms{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:601px) and (max-width:900px){.use{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.use h3{margin-top:0}}
+@media(max-width:600px){
+.steps4,.kms{grid-template-columns:minmax(0,1fr)}
+.km{aspect-ratio:auto;min-height:250px}
+table{font-size:14px}
+th,td{padding:6px 4px}
+.stack thead{display:none}
+.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
+.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}
+.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}
+.stack tbody th{display:block;padding:8px 6px}
+td:first-child code{white-space:normal;overflow-wrap:anywhere}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="mt" viewBox="0 0 50 92"><rect width="50" height="92" rx="10" fill="#262d32"/><rect x="2" y="1.5" width="46" height="3" rx="1.5" fill="#46505a"/><rect x="5" y="9" width="40" height="62" rx="3" fill="#fff"/><rect x="5" y="9" width="40" height="9" rx="2" fill="#0f6b45"/><rect x="9" y="23" width="32" height="10" rx="2" fill="#0f6b45"/><rect x="9" y="37" width="32" height="10" rx="2" fill="#e3ebe6"/><rect x="9" y="51" width="32" height="10" rx="2" fill="#e3ebe6"/><rect x="13" y="81" width="24" height="3" rx="1.5" fill="#0a0d0f"/></symbol>
+</svg>
+
+<header class="band hero">
+ <div class="wrap">
+  <nav class="nav" aria-label="Sections"><a class="go" href="index.html">Ouvrir le poste de test</a><a href="#installations">Installations</a><a href="#maquettes">Maquettes</a><a href="#messages">Messages</a><a href="#protocole">Protocole</a><a href="#tester">Tester</a></nav>
+  <h1>Un logiciel envoie une ligne, NEO SV+ s’occupe de la carte</h1>
+  <p class="lede">NEO SV+ est installée sur un terminal PAX. Un logiciel de comptoir, de borne ou d’accueil lui envoie une commande en texte ; le terminal fait l’opération avec la carte Vitale ou le téléphone, puis répond par une ligne. Rien à installer côté poste.</p>
+  <div class="route" role="img" aria-label="Le logiciel envoie CDE_MAJ_CV au terminal, le terminal lit et met à jour la carte, puis renvoie OK au logiciel">
+   <div class="node">
+    <svg viewBox="0 0 170 110" aria-hidden="true"><rect x="10" y="4" width="150" height="88" rx="7" fill="#1c2328"/><rect x="16" y="10" width="138" height="76" rx="3" fill="#fff"/><rect x="16" y="10" width="138" height="11" fill="#0f6b45"/><rect x="24" y="30" width="58" height="22" rx="4" fill="#0f6b45"/><rect x="88" y="30" width="58" height="22" rx="4" fill="#e3ebe6"/><rect x="24" y="58" width="58" height="22" rx="4" fill="#e3ebe6"/><rect x="88" y="58" width="58" height="22" rx="4" fill="#e3ebe6"/><rect x="76" y="92" width="18" height="12" fill="#3a4247"/><rect x="58" y="103" width="54" height="5" rx="2.5" fill="#2c3337"/></svg>
+    <b>Votre logiciel</b><span>poste, borne ou caisse</span>
+   </div>
+   <div class="arr"><div class="ln r"><em>CDE_MAJ_CV ↵</em></div><div class="ln l"><em>OK ↵</em></div></div>
+   <div class="node">
+    <svg viewBox="0 0 170 110" aria-hidden="true"><use href="#mt" x="55" y="2" width="60" height="110"/></svg>
+    <b>Terminal PAX</b><span>NEO SV+ au premier plan</span>
+   </div>
+   <div class="arr"><div class="ln r"><em>lit, écrit</em></div><div class="ln l"><em>résultat</em></div></div>
+   <div class="node">
+    <svg viewBox="0 0 170 110" aria-hidden="true"><g transform="rotate(-8 70 60)"><rect x="18" y="26" width="104" height="66" rx="8" fill="#178a50"/><path d="M70 92a58 58 0 0 1 52-40v32a8 8 0 0 1-8 8z" fill="#f5c518"/><rect x="30" y="46" width="18" height="14" rx="2.5" fill="#e9c75a"/></g><rect x="118" y="14" width="38" height="70" rx="6" fill="#14191c"/><rect x="122" y="22" width="30" height="54" rx="2" fill="#fff"/><rect x="122" y="22" width="30" height="9" fill="#0f6b45"/></svg>
+    <b>Carte Vitale</b><span>ou appli carte Vitale, QR Code</span>
+   </div>
+  </div>
+  <ol class="steps4">
+   <li>Le logiciel envoie une commande, par exemple <code>CDE_MAJ_CV</code>.</li>
+   <li>NEO SV+ passe au premier plan et affiche l’écran correspondant.</li>
+   <li>La personne présente sa carte ; le terminal fait l’opération.</li>
+   <li>Le terminal répond : <code>OK</code>, les données lues, ou un code d’erreur.</li>
+  </ol>
+ </div>
+</header>
+
+<section class="band" id="installations">
+ <div class="wrap">
+  <h2>Un terminal, un logiciel : trois installations typiques</h2>
+  <p class="sub">Ce qui pilote NEO SV+ peut être un logiciel de comptoir, une borne, ou un poste d’accueil qui se contente de recevoir les lectures. Exemples d’installation.</p>
+  <div class="uses">
+   <article class="use">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Écran du logiciel avec un bouton de mise à jour, terminal relié par câble, carte insérée">
+     <rect width="320" height="200" fill="var(--soft)"/>
+     <rect y="150" width="320" height="12" fill="var(--c1)"/><rect y="162" width="320" height="38" fill="var(--c2)"/>
+     <rect x="22" y="16" width="176" height="112" rx="7" fill="#1c2328"/><rect x="28" y="22" width="164" height="96" rx="3" fill="#fff"/><rect x="28" y="22" width="164" height="13" fill="#0f6b45"/>
+     <rect x="36" y="43" width="70" height="7" rx="2" fill="#c9d6ce"/><rect x="36" y="55" width="120" height="5" rx="2" fill="#e3ebe6"/><rect x="36" y="64" width="96" height="5" rx="2" fill="#e3ebe6"/>
+     <rect x="36" y="74" width="148" height="18" rx="4" fill="#0f6b45"/><text x="110" y="87" text-anchor="middle" font-size="10" font-weight="600" fill="#fff" font-family="Inter,sans-serif">Mise à jour carte Vitale</text>
+     <rect x="36" y="97" width="148" height="15" rx="3" fill="#f5c518"/><text x="110" y="108" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d1600" font-family="Inter,sans-serif">Ne retirez pas votre carte</text>
+     <rect x="100" y="128" width="20" height="20" fill="#3a4247"/><rect x="80" y="145" width="60" height="6" rx="3" fill="#2c3337"/>
+     <path d="M140 150c40 26 84 22 118-6" fill="none" stroke="#56616a" stroke-width="3"/>
+     <rect x="256" y="122" width="10" height="24" fill="#2c3337"/><rect x="236" y="144" width="50" height="6" rx="3" fill="#2c3337"/>
+     <rect x="244" y="110" width="34" height="26" rx="3" fill="#178a50"/><path d="M262 136a22 22 0 0 1 16-14v11a3 3 0 0 1-3 3z" fill="#f5c518"/>
+     <use href="#mt" x="236" y="38" width="50" height="92"/>
+     <text x="196" y="182" font-size="10" fill="var(--ink)" font-family="Inter,sans-serif">USB ou réseau</text>
+    </svg>
+    <div>
+     <h3>Logiciel de comptoir</h3>
+     <p>Pharmacie, cabinet, centre de santé. Dans le dossier du patient, un bouton envoie <code>CDE_MAJ_CV</code> ; le logiciel affiche « Ne retirez pas votre carte » jusqu’à la réponse.</p>
+     <p class="kv">Liaison : câble USB (port COM) ou réseau</p>
+     <p class="kv">Commandes : <code>CDE_MAJ_CV</code> <code>CDE_LIRE_APP_CV</code></p>
+    </div>
+   </article>
+   <article class="use">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Borne en libre-service avec écran de consignes et terminal intégré">
+     <rect width="320" height="200" fill="var(--soft)"/>
+     <rect y="172" width="320" height="28" fill="var(--c1)"/>
+     <ellipse cx="160" cy="186" rx="64" ry="5" fill="rgba(0,0,0,.2)"/>
+     <rect x="110" y="10" width="100" height="176" rx="12" fill="#0e3a2b"/><rect x="110.75" y="10.75" width="98.5" height="174.5" rx="11.5" fill="none" stroke="#2f6b54" stroke-width="1.5"/>
+     <rect x="120" y="22" width="80" height="80" rx="4" fill="#fff"/><rect x="120" y="22" width="80" height="11" fill="#0f6b45"/>
+     <text x="160" y="50" text-anchor="middle" font-size="10" font-weight="700" fill="#14221b" font-family="Inter,sans-serif">Mettez à jour</text>
+     <text x="160" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="#14221b" font-family="Inter,sans-serif">votre carte</text>
+     <text x="160" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="#14221b" font-family="Inter,sans-serif">Vitale</text>
+     <path d="M160 80v12m-5-5 5 5 5-5" stroke="#0f6b45" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <rect x="128" y="108" width="64" height="70" rx="6" fill="#082419"/>
+     <use href="#mt" x="143" y="112" width="34" height="62.6"/>
+     <path d="M210 168h40v-30h50" fill="none" stroke="#0f7a4a" stroke-width="2" stroke-dasharray="4 4"/>
+     <text x="254" y="132" font-size="10" fill="var(--ink)" font-family="Inter,sans-serif">réseau</text>
+    </svg>
+    <div>
+     <h3>Borne en libre-service</h3>
+     <p>Hall d’accueil, salle d’attente. Le terminal est intégré à une borne ; en mode borne, NEO SV+ ne propose que la carte Vitale et on ne peut ni en sortir ni ouvrir ses réglages. Le logiciel de la borne guide la personne et lance chaque mise à jour.</p>
+     <p class="kv">Liaison : réseau, port 9000</p>
+     <p class="kv">Commandes : <code>CONF_MODE_BORNE 1</code> <code>CONF_DELAI 60</code> <code>CDE_MAJ_CV</code></p>
+    </div>
+   </article>
+   <article class="use">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Téléphone présentant un QR Code au terminal, lecture affichée dans le logiciel d’accueil">
+     <rect width="320" height="200" fill="var(--soft)"/>
+     <rect y="140" width="320" height="10" fill="var(--c1)"/><rect y="150" width="320" height="50" fill="var(--c2)"/>
+     <rect x="128" y="14" width="176" height="108" rx="7" fill="#1c2328"/><rect x="134" y="20" width="164" height="92" rx="3" fill="#fff"/><rect x="134" y="20" width="164" height="12" fill="#0f6b45"/>
+     <text x="141" y="46" font-size="10" font-weight="700" fill="#14221b" font-family="Inter,sans-serif">Lectures reçues</text>
+     <rect x="140" y="53" width="152" height="15" rx="3" fill="#fff4c4"/><text x="145" y="64" font-size="9" fill="#5a4300" font-family="JetBrains Mono,monospace">_CAR_LUS_PB83N8746…</text>
+     <rect x="140" y="74" width="140" height="5" rx="2" fill="#e3ebe6"/><rect x="140" y="85" width="120" height="5" rx="2" fill="#e3ebe6"/><rect x="140" y="96" width="132" height="5" rx="2" fill="#e3ebe6"/>
+     <rect x="206" y="122" width="20" height="18" fill="#3a4247"/><rect x="186" y="136" width="60" height="5" rx="2.5" fill="#2c3337"/>
+     <use href="#mt" x="58" y="48" width="50" height="92"/>
+     <path d="M100 54c12-22 22-24 34-12" fill="none" stroke="#0f7a4a" stroke-width="2" stroke-dasharray="4 4"/>
+     <g transform="rotate(-10 33 66)"><rect x="12" y="30" width="40" height="72" rx="6" fill="#14191c"/><rect x="15" y="38" width="34" height="56" rx="2" fill="#fff"/>
+      <g fill="#111"><path d="M19 48h9v9h-9zm2 2v5h5v-5zM36 48h9v9h-9zm2 2v5h5v-5zM19 65h9v9h-9zm2 2v5h5v-5z" fill-rule="evenodd"/><rect x="31" y="60" width="3" height="3"/><rect x="36" y="64" width="3" height="3"/><rect x="41" y="68" width="4" height="3"/><rect x="31" y="70" width="3" height="4"/><rect x="36" y="72" width="3" height="3"/></g>
+      <rect x="21" y="82" width="22" height="4" rx="2" fill="#0f6b45"/></g>
+    </svg>
+    <div>
+     <h3>Accueil qui reçoit les lectures</h3>
+     <p>Laboratoire, centre d’imagerie. La personne lance la lecture avec le bouton du terminal et montre son appli carte Vitale ou un QR Code. La ligne <code>_CAR_LUS_…</code> arrive dans le logiciel d’accueil sans qu’il ait rien demandé.</p>
+     <p class="kv">Liaison : USB ou réseau, à l’initiative du terminal</p>
+     <p class="kv">Commandes : <code>CONF_COM 4</code> <code>CDE_IP_REDIR 192.168.1.10 9000</code></p>
+    </div>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="maquettes">
+ <div class="wrap">
+  <h2>Deux écrans : la borne parle au patient, le terminal fait le travail</h2>
+  <p class="sub">La borne n’affiche jamais de code : elle traduit chaque réponse en phrase simple. Le terminal guide la personne pendant l’opération. Maquettes d’après le poste de test ; écrans de NEO SV+ supposés, le guide ne les décrit pas.</p>
+  <div class="gh"><h3>Écran de la borne (votre logiciel)</h3><p>Accueil, attente, réussite, erreur</p></div>
+  <div class="kms">
+   <figure style="margin:0">
+    <div class="km"><div class="kh2"><b>Espace carte Vitale</b><span><i></i>Terminal prêt</span></div>
+     <div class="kc"><h4>Bonjour, que souhaitez-vous faire ?</h4><div class="mt"><span class="p">Mettre à jour ma carte Vitale</span><span>Lire ma carte Vitale</span><span>Présenter l’appli carte Vitale</span><span>Scanner un QR Code</span></div></div></div>
+    <figcaption class="cap"><b>Accueil</b><span>Quatre grandes propositions, sans jargon.</span></figcaption>
+   </figure>
+   <figure style="margin:0">
+    <div class="km"><div class="kh2"><b>Espace carte Vitale</b><span><i class="y"></i>Terminal occupé</span></div>
+     <div class="kc"><div class="kw"><svg viewBox="0 0 50 110" aria-hidden="true"><rect x="12" y="88" width="26" height="18" rx="3" fill="#178a50"/><use href="#mt" x="0" y="0" width="50" height="92"/></svg><h4>Insérez votre carte Vitale dans le terminal</h4></div><div class="ybar">Ne retirez pas votre carte avant la fin de la mise à jour.</div></div></div>
+    <figcaption class="cap"><b>En attente</b><span>Envoi de <code>CDE_MAJ_CV</code>, attente jusqu’à 5 min.</span></figcaption>
+   </figure>
+   <figure style="margin:0">
+    <div class="km"><div class="kh2"><b>Espace carte Vitale</b><span><i></i>Terminal prêt</span></div>
+     <div class="kc kr"><svg viewBox="0 0 92 92" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="46" cy="46" r="40"/><path d="M29 47l12 12 23-25"/></svg><h4>Votre carte Vitale est à jour</h4><p>Vous pouvez retirer votre carte du terminal.</p><span class="kb">Terminer</span></div></div>
+    <figcaption class="cap"><b>Réussite</b><span>Réponse <code>OK</code>.</span></figcaption>
+   </figure>
+   <figure style="margin:0">
+    <div class="km"><div class="kh2"><b>Espace carte Vitale</b><span><i></i>Terminal prêt</span></div>
+     <div class="kc kr"><svg viewBox="0 0 92 92" fill="none" stroke="var(--err)" stroke-width="6" stroke-linecap="round" aria-hidden="true"><circle cx="46" cy="46" r="40"/><path d="M46 26v26"/><circle cx="46" cy="64" r="1.5" fill="var(--err)"/></svg><h4>Votre carte n’a pas pu être lue</h4><p>Retirez la carte, réinsérez-la puce en premier, puis réessayez.</p><div><span class="kb">Réessayer</span> <span class="kb s">Terminer</span></div></div></div>
+    <figcaption class="cap"><b>Erreur</b><span>Réponse <code>ERR_LECTURE</code>.</span></figcaption>
+   </figure>
+  </div>
+  <div class="gh"><h3>Écran du terminal (NEO SV+)</h3><p>Ce que voit la personne devant le terminal</p></div>
+  <div id="shots" class="shots"></div>
+ </div>
+</section>
+
+<section class="band" id="messages">
+ <div class="wrap">
+  <h2>Chaque réponse du terminal devient un message clair</h2>
+  <p class="sub">C’est la correspondance utilisée par le poste de test. Pendant l’attente, le guide recommande d’afficher « Ne retirez pas votre carte » : le terminal n’envoie rien avant le résultat final.</p>
+  <table class="stack tbl">
+   <thead><tr><th>Réponse</th><th>Titre affiché</th><th>Message au patient</th><th>Boutons</th></tr></thead>
+   <tbody>
+    <tr><td><span class="tone ok"></span><code>OK</code> après mise à jour</td><td>Votre carte Vitale est à jour</td><td>Vous pouvez retirer votre carte du terminal.</td><td>Terminer</td></tr>
+    <tr><td><span class="tone ok"></span><code>OK</code> après lecture</td><td>Carte lue</td><td>Les informations s’affichent sur l’écran du terminal.</td><td>Terminer</td></tr>
+    <tr><td><span class="tone ok"></span><code>_CAR_LUS_…</code></td><td>Appli carte Vitale lue, ou QR Code lu</td><td>Vos informations ont bien été transmises. Les données sont passées telles quelles au logiciel.</td><td>Terminer</td></tr>
+    <tr><td><span class="tone er"></span><code>ERR_MAJ</code></td><td>La mise à jour n’a pas pu se faire</td><td>La raison s’affiche sur l’écran du terminal. Réessayez, ou demandez de l’aide à l’accueil.</td><td>Réessayer · Terminer</td></tr>
+    <tr><td><span class="tone er"></span><code>ERR_LECTURE</code></td><td>Votre carte n’a pas pu être lue</td><td>Retirez la carte, réinsérez-la puce en premier, puis réessayez.</td><td>Réessayer · Terminer</td></tr>
+    <tr><td><span class="tone wa"></span><code>ERR_DELAI</code></td><td>Le temps est écoulé</td><td>Rien n’a été présenté au terminal à temps.</td><td>Réessayer · Terminer</td></tr>
+    <tr><td><span class="tone wa"></span><code>ERR_ANNUL</code></td><td>Opération annulée</td><td>L’opération a été annulée sur le terminal.</td><td>Réessayer · Terminer</td></tr>
+    <tr><td><span class="tone wa"></span><code>ERR_OCCUPE</code></td><td>Le terminal est occupé</td><td>Une autre opération est en cours. Patientez un instant.</td><td>Réessayer · Terminer</td></tr>
+    <tr><td><span class="tone er"></span><code>ERR_LOGIN</code></td><td>Le terminal n’est pas prêt</td><td>NEO SV+ n’est pas connectée ou sa licence n’est pas active. Prévenez le personnel.</td><td>Réglages · Terminer</td></tr>
+    <tr><td><span class="tone er"></span><code>ERR_CDE</code></td><td>Demande non reconnue</td><td>Le terminal n’a pas compris la demande. Vérifiez la version de NEO SV+.</td><td>Terminer</td></tr>
+    <tr><td><span class="tone er"></span>Aucune réponse en 5 min</td><td>Le terminal ne répond pas</td><td>Vérifiez que le terminal est allumé et bien relié.</td><td>Réessayer · Terminer</td></tr>
+    <tr><td><span class="tone er"></span>Liaison coupée</td><td>Terminal déconnecté</td><td>Vérifiez le câble, puis reconnectez le terminal.</td><td>Réglages · Terminer</td></tr>
+   </tbody>
+  </table>
+ </div>
+</section>
+
+<section class="band alt" id="protocole">
+ <div class="wrap">
+  <h2>Une commande, une ligne, une réponse</h2>
+  <p class="sub">Tout passe par des lignes de texte terminées par <code>\r\n</code>. Une seule opération à la fois : attendre la réponse avant d’envoyer la commande suivante.</p>
+  <div class="ref">
+   <div>
+    <h3>Relier le terminal</h3>
+    <table class="stack">
+     <thead><tr><th></th><th>Réseau (TCP)</th><th>Câble USB (port COM)</th></tr></thead>
+     <tbody>
+      <tr><td><b>Branchement</b></td><td>Terminal sur le même réseau que le poste (Ethernet ou Wi-Fi)</td><td>Un câble USB entre le poste et le terminal</td></tr>
+      <tr><td><b>Côté poste</b></td><td>Connexion TCP vers l’IP du terminal, port <code>9000</code></td><td>Ouvrir le port COM : <code>115200</code> bauds, 8 bits, sans parité, 1 bit de stop</td></tr>
+      <tr><td><b>Fonctionnement</b></td><td>Une connexion = une commande = une réponse ; le terminal ferme après avoir répondu</td><td>Le port reste ouvert ; une ligne envoyée = une ligne reçue</td></tr>
+     </tbody>
+    </table>
+    <ul>
+     <li>En USB, le terminal doit être en mode USB « POSVCOM » ; sous Windows il apparaît comme un port COM, sans pilote.</li>
+     <li>Une mise à jour peut prendre du temps : attendre jusqu’à 5 minutes avant de considérer que le terminal ne répond plus.</li>
+     <li>NEO SV+ doit être connectée avec le compte de la licence. Le plus simple : se connecter une fois sur le terminal, la session est conservée.</li>
+     <li>Les réglages sont conservés après un redémarrage. En mode borne ou application principale, on revient au mode normal uniquement par <code>CONF_MODE_BORNE 0</code> ou <code>CONF_MODE_MASTER 0</code>.</li>
+    </ul>
+   </div>
+   <div>
+    <h3>Codes d’erreur</h3>
+    <table class="stack">
+     <thead><tr><th>Réponse</th><th>Ce que ça veut dire</th></tr></thead>
+     <tbody>
+      <tr><td><code>ERR_MAJ</code></td><td>La mise à jour a échoué. Le motif est affiché sur le terminal</td></tr>
+      <tr><td><code>ERR_LECTURE</code></td><td>La lecture de la carte a échoué</td></tr>
+      <tr><td><code>ERR_DELAI</code></td><td>Rien n’a été présenté dans le délai (30 s par défaut). En TCP, aussi quand aucune commande n’arrive après la connexion</td></tr>
+      <tr><td><code>ERR_ANNUL</code></td><td>L’opération a été annulée sur le terminal</td></tr>
+      <tr><td><code>ERR_OCCUPE</code></td><td>Une carte ou une lecture est déjà en cours</td></tr>
+      <tr><td><code>ERR_LOGIN</code></td><td>Personne n’est connecté dans NEO SV+, ou la licence du terminal n’est pas active</td></tr>
+      <tr><td><code>ERR_CDE</code></td><td>Commande non reconnue, ou valeur non valide</td></tr>
+     </tbody>
+    </table>
+   </div>
+   <div class="full">
+    <h3>Toutes les commandes</h3>
+    <table class="stack">
+     <thead><tr><th>Commande</th><th>Ce que fait le terminal</th><th>Réponse si tout va bien</th></tr></thead>
+     <tbody>
+      <tr><th colspan="3">Carte Vitale</th></tr>
+      <tr><td><code>CDE_MAJ_CV</code></td><td>Demande la carte, la lit et la met à jour. Le terminal n’interrompt jamais l’écriture</td><td><code>OK</code> (mise à jour, ou déjà à jour)</td></tr>
+      <tr><td><code>CDE_LIRE_CV</code></td><td>Demande la carte, la lit et l’affiche sur le terminal, sans la mettre à jour</td><td><code>OK</code></td></tr>
+      <tr><th colspan="3">Appli carte Vitale et QR Codes</th></tr>
+      <tr><td><code>CDE_LIRE_APP_CV</code></td><td>Ouvre la lecture de l’appli carte Vitale : la personne choisit sans contact (NFC) ou QR Code</td><td><code>_CAR_LUS_</code> + données lues</td></tr>
+      <tr><td><code>CDE_LIRE_QR</code></td><td>Ouvre directement le lecteur de QR Code ; n’importe quel QR Code est accepté</td><td><code>_CAR_LUS_</code> + texte du QR Code</td></tr>
+      <tr><th colspan="3">Session et interrogation</th></tr>
+      <tr><td><code>CDE_LOGIN identifiant motdepasse</code></td><td>Ouvre la session NEO SV+</td><td><code>OK</code> ou <code>ERR_LOGIN</code></td></tr>
+      <tr><td><code>CDE_LOGOUT</code></td><td>Ferme la session</td><td><code>OK</code></td></tr>
+      <tr><td><code>CDE_NUM_SERIE</code></td><td>Vérifie que le terminal répond, et lequel c’est</td><td>le numéro de série</td></tr>
+      <tr><td><code>CDE_PARAMS_RECUP</code></td><td>Relit tous les réglages, sur une ligne</td><td><code>CONF_DELAI=30;CONF_MODE_BORNE=0;…</code></td></tr>
+      <tr><th colspan="3">Réglages du terminal</th></tr>
+      <tr><td><code>CONF_DELAI 60</code></td><td>Temps laissé pour présenter la carte, en secondes (10 à 300, 30 par défaut)</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_MODE_BORNE 1</code></td><td>Mode borne : NEO SV+ devient l’application principale, seule la carte Vitale est proposée, on ne peut ni en sortir ni ouvrir les réglages. <code>0</code> pour revenir</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_MODE_MASTER 1</code></td><td>NEO SV+ devient l’application principale (plein écran, relancée au démarrage), sans les autres restrictions. <code>0</code> pour revenir</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_APP_BOOT 1</code></td><td>NEO SV+ s’ouvre seule au démarrage du terminal (par défaut). <code>0</code> pour ne pas l’ouvrir</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_CV_SEULE 1</code></td><td>Carte Vitale uniquement : le bouton de l’appli carte Vitale est masqué. <code>0</code> pour le remettre</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_LECTURE_CV 1</code></td><td>Affiche un bouton « Lecture carte Vitale » (sans mise à jour). <code>0</code> pour le masquer (par défaut)</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_SCAN_CAMERA</code></td><td>QR Codes lus avec la caméra (par défaut)</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_SCAN_LASER</code></td><td>QR Codes lus avec le lecteur laser, si le terminal en a un</td><td><code>OK</code></td></tr>
+      <tr><td><code>CONF_LIEN_CB 1</code></td><td>Bouton « Paiement par carte » vers l’application de paiement du terminal : <code>1</code> PAX FRv6, <code>2</code> Nepting, <code>0</code> aucun (par défaut)</td><td><code>OK</code></td></tr>
+      <tr><th colspan="3">Recevoir les lectures faites sur le terminal</th></tr>
+      <tr><td><code>CONF_COM 4</code></td><td>Envoie les lectures lancées au terminal sur le câble USB ; la valeur est le numéro du port COM du poste (COM4 → 4). <code>0</code> pour arrêter (par défaut)</td><td><code>OK</code></td></tr>
+      <tr><td><code>CDE_IP_REDIR 192.168.1.10 9000</code></td><td>Envoie aussi les lectures par le réseau : le terminal se connecte à cette adresse, écrit la ligne et ferme. Seul, sans valeur, pour arrêter</td><td><code>OK</code></td></tr>
+     </tbody>
+    </table>
+   </div>
+   <div class="full">
+    <div class="ch"><h3>Exemples en Python</h3><button class="cp" id="copyCode" type="button">Copier</button></div>
+    <pre id="code">import socket
+
+def envoyer(commande, ip="192.168.1.50"):
+    with socket.create_connection((ip, 9000), timeout=10) as s:
+        s.settimeout(310)                       # le temps d'une mise à jour
+        s.sendall((commande + "\r\n").encode())
+        return s.makefile().readline().strip()
+
+print(envoyer("CDE_NUM_SERIE"))                 # 1234567890
+print(envoyer("CDE_MAJ_CV"))                    # OK, ERR_MAJ, ERR_DELAI...
+
+# Par le câble USB (pyserial)
+import serial
+
+with serial.Serial("COM4", 115200, timeout=310) as port:
+    port.write(b"CDE_MAJ_CV\r\n")
+    print(port.readline().decode().strip())     # OK, ERR_MAJ, ERR_DELAI...</pre>
+    <p class="sub">Pour un premier essai sans programmer, n’importe quel terminal série ou TCP (PuTTY par exemple) suffit : on tape la commande, on lit la réponse.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="tester">
+ <div class="wrap">
+  <h2>Tester avec le poste de test</h2>
+  <p class="sub">Le fichier <code>index.html</code> est un logiciel de borne complet, qui tourne dans un navigateur, sans installation. Il a trois usages.</p>
+  <div class="how">
+   <article>
+    <h3>En simulation</h3>
+    <ol>
+     <li>Ouvrez <code>index.html</code>.</li>
+     <li>Touchez une proposition sur l’écran de la borne.</li>
+     <li>Jouez le patient à droite : insérer la carte, montrer un QR Code, annuler ou laisser expirer.</li>
+    </ol>
+    <p>Choisissez « Illisible » ou « Mise à jour refusée » pour voir chaque message d’erreur.</p>
+   </article>
+   <article>
+    <h3>Avec le vrai terminal, en USB</h3>
+    <ol>
+     <li>Réglez le terminal en mode USB « POSVCOM » et reliez-le au poste.</li>
+     <li>Ouvrez <code>index.html</code> dans Chrome ou Edge, directement sur ce poste.</li>
+     <li>Réglages › Connexion › Terminal réel (USB), puis choisissez le port.</li>
+    </ol>
+    <p>Le poste lit le numéro de série et les réglages, puis la borne pilote le vrai terminal. L’accès USB est bloqué dans l’aperçu en ligne : téléchargez le fichier.</p>
+   </article>
+   <article>
+    <h3>En réseau (TCP)</h3>
+    <p style="margin-top:0">Un navigateur ne peut pas ouvrir de connexion TCP directe vers le port 9000. Pour tester en réseau, utilisez l’exemple Python ci-dessus ou PuTTY en mode « Raw ».</p>
+    <p>Dans tous les cas, le journal technique du poste de test montre chaque ligne envoyée et reçue, avec son <code>\r\n</code>.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<footer class="band foot"><div class="wrap"><p>Explications rédigées d’après le guide « Communiquer avec NEO SV+ ». Les écrans du terminal sont des maquettes ; les données affichées sont fictives. <a href="index.html">Ouvrir le poste de test</a></p></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const sv=b=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const I={
+ card:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><rect x="8" y="12" width="6" height="5" rx="1" fill="currentColor" stroke="none"/>'),
+ read:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><path d="M15 13h9M15 17h9M8 13h3"/>'),
+ phone:sv('<rect x="9" y="3" width="14" height="26" rx="3"/><path d="M14 25h4"/>'),
+ qr:'<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M5 5h9v9H5zm2 2v5h5V7zm11-2h9v9h-9zm2 2v5h5V7zM5 18h9v9H5zm2 2v5h5v-5z"/><path d="M18 18h3v3h-3zm3 3h3v3h-3zm3-3h3v3h-3zm-6 6h3v3h-3zm6 0h3v3h-3z"/></svg>',
+ ok:'<svg class="big ok-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>',
+ ko:'<svg class="big err-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="32" cy="32" r="28"/><path d="M23 23l18 18M41 23L23 41"/></svg>',
+ insert:'<svg class="big" viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="42" rx="3" fill="#1f9d5a"/><rect x="24" y="30" width="8" height="7" rx="1.5" fill="#f5c518"/><rect x="6" y="44" width="52" height="8" rx="4" fill="#14221b"/><path d="M32 56v6" stroke="#0f6b45" stroke-width="3"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+ kcard:'<svg viewBox="0 0 120 76" width="120" height="76"><rect width="120" height="76" rx="8" fill="#178a50"/><path d="M62 76a64 64 0 0 1 58-44v36a8 8 0 0 1-8 8z" fill="#f5c518"/><rect x="12" y="24" width="18" height="14" rx="2.5" fill="#e9c75a"/></svg>'
+};
+const cancelB='<button class="tb cen" type="button" tabindex="-1">Annuler</button>';
+const msg=(ic,t,s,x='')=>`<div class="sc c">${ic}<p class="tt">${t}</p>${s?`<p class="ts">${s}</p>`:''}${x}</div>`;
+const SHOTS=[
+ {c:'Accueil',d:'Réglages par défaut, session ouverte.',h:`<div class="sc"><p class="tt">Que voulez-vous faire ?</p><div class="tb p">${I.card}<span>Mise à jour carte Vitale<small>Insérer la carte</small></span></div><div class="tb">${I.phone}<span>Appli carte Vitale<small>Sans contact ou QR Code</small></span></div><p class="tfoot">Session pharmacie-01 · licence active</p></div>`},
+ {c:'Mode borne',d:'Après CONF_MODE_BORNE 1 : seule la mise à jour est proposée.',full:'Borne',h:msg(I.kcard,'Mettez à jour votre carte Vitale','Touchez Commencer, puis insérez la carte en bas du terminal.','<div class="tb p cen">Commencer</div>')},
+ {c:'Insérez la carte',d:'Après CDE_MAJ_CV : compte à rebours de CONF_DELAI.',h:msg(I.insert,'Insérez votre carte Vitale','Mise à jour de la carte',`<div class="ring"><svg viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="34"/><circle class="rp" cx="40" cy="40" r="34" style="stroke-dashoffset:42"/></svg><span>24</span></div>${cancelB}`)},
+ {c:'Mise à jour en cours',d:'Le terminal ne s’interrompt jamais pendant l’écriture.',h:`<div class="sc c"><span class="bspin"></span><p class="tt">Mise à jour en cours</p><div class="prog"><i></i></div><p class="warn">Ne retirez pas votre carte</p></div>`},
+ {c:'Carte mise à jour',d:'Le terminal répond OK au logiciel.',h:msg(I.ok,'Carte mise à jour','Vous pouvez retirer votre carte.')},
+ {c:'Appli carte Vitale',d:'Après CDE_LIRE_APP_CV : la personne choisit.',h:`<div class="sc"><p class="tt">Appli carte Vitale</p><p class="ts">Choisissez comment la présenter.</p><div class="tb p">${I.phone}<span>Sans contact<small>Approcher le téléphone</small></span></div><div class="tb">${I.qr}<span>QR Code<small>Montrer le QR Code de l’appli</small></span></div><p class="ts">Délai restant : <b>27</b> s</p>${cancelB}</div>`},
+ {c:'Lecture de QR Code',d:'Après CDE_LIRE_QR : caméra ou lecteur laser.',h:`<div class="sc c"><div class="vf"><i></i></div><p class="tt">Présentez le QR Code</p><p class="ts">Caméra · <b>28</b> s</p>${cancelB}</div>`},
+ {c:'Mise à jour refusée',d:'Le terminal répond ERR_MAJ, le motif reste affiché.',h:msg(I.ko,'Mise à jour refusée','Motif : le service de mise à jour a refusé l’opération.')}
+];
+$('#shots').innerHTML=SHOTS.map(s=>{
+ const sb=s.full?'':'<div class="sb"><span>13:20</span><span>Wi-Fi · 86 %</span></div>';
+ const ab=`<div class="ab"><b>NEO SV+</b>${s.full?`<span class="tag">${s.full}</span>`:I.gear}</div>`;
+ const nb=s.full?'':'<div class="nb"><i></i><i></i><i></i></div>';
+ return `<figure class="shot"><div class="tbody"><svg class="nfcm" viewBox="0 0 30 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4a8 8 0 0 1 0 10M15 1.5a13 13 0 0 1 0 15M21 -1a18 18 0 0 1 0 20"/></svg><div class="screen" aria-hidden="true">${sb}${ab}${s.h}${nb}</div><span class="slot"></span></div><figcaption class="cap"><b>${s.c}</b><span>${s.d}</span></figcaption></figure>`;
+}).join('');
+$('#copyCode').addEventListener('click',e=>{const b=e.currentTarget;try{navigator.clipboard.writeText($('#code').textContent).then(()=>{b.textContent='Copié'},()=>{b.textContent='Copie refusée'})}catch(x){b.textContent='Copie refusée'}setTimeout(()=>{b.textContent='Copier'},1800)});
+}
+</script>
+</body>
+</html>
