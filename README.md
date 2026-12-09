@@ -4,7 +4,7 @@ Poste de test pour piloter NEO SV+ (application carte Vitale sur terminal Androi
 
 | Fichier | Contenu |
 | --- | --- |
-| `index.html` | Le logiciel de test : écran de borne lisible, terminal simulé avec panneau patient, réglages du terminal en langage simple, journal technique. Fonctionne aussi avec un vrai terminal relié en USB (Chrome ou Edge sur ordinateur). |
+| `index.html` | Le logiciel de test, aux couleurs de Neo Santé : écran de borne lisible avec conseils patient, terminal simulé avec panneau patient, choix du matériel (PAX A35 sans caméra, PAX A8500 avec caméra pour les QR Codes), réglages du terminal en langage simple, journal technique. Fonctionne aussi avec un vrai terminal relié en USB (Chrome ou Edge sur ordinateur). |
 | `explications.html` | Les explications : principe de la liaison, cas d'usage, maquettes d'écrans, messages affichés pour chaque réponse, référence complète du protocole et exemple Python. |
 
 ## Ouvrir le poste de test
@@ -16,6 +16,13 @@ Poste de test pour piloter NEO SV+ (application carte Vitale sur terminal Androi
 - **iPhone** : l'aperçu de l'app Fichiers n'exécute pas le logiciel ; utiliser l'adresse en ligne ci-dessus dans Safari.
 
 Garder `explications.html` dans le même dossier que `index.html` pour que le lien « Explications » fonctionne.
+
+## Matériel
+
+Dans Réglages › Matériel, choisir le terminal installé (le choix est retenu sur ce poste) :
+
+- **PAX A35**, sans caméra : carte Vitale et appli carte Vitale sans contact. Pas de QR Code.
+- **PAX A8500**, avec caméra, indépendant de la borne : en plus, « Scanner un QR Code » (commande `CDE_LIRE_QR`, lecture par la caméra du terminal).
 
 ## Limites
 
