@@ -74,7 +74,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .kc h4{font:700 17px/1.15 var(--disp);margin:0;letter-spacing:-.01em}
 .mt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mt span{border-radius:8px;background:var(--soft);border:1px solid var(--line);padding:8px;font-size:13px;font-weight:700;line-height:1.2;min-height:54px}
-.mt span.p{background:var(--vg);border-color:var(--vg);color:var(--panel)}
+.mt span.p{background:var(--vg);border-color:var(--vg);color:var(--panel);grid-column:1/-1}
 .kw{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center}
 .ybar{background:var(--yel);color:#1d1600;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px}
 .kr{align-items:center;text-align:center}
@@ -120,9 +120,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .prog{width:100%;height:8px;border-radius:4px;background:#e3ebe6;overflow:hidden}
 .prog i{display:block;height:100%;width:62%;background:#0f6b45}
 .warn{margin:0;background:#fff4c4;color:#5a4300;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px}
-.vf{width:128px;height:128px;position:relative;border-radius:10px;background:#1b2327;flex:none}
-.vf::before{content:"";position:absolute;inset:12px;border:2px solid rgba(255,255,255,.75);border-radius:6px}
-.vf i{position:absolute;left:14px;right:14px;top:46%;height:2px;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
 .ok-i{color:#11804c}
 .err-i{color:#c63d2b}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -205,7 +202,7 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
    <div class="arr"><div class="ln r"><em>lit, écrit</em></div><div class="ln l"><em>résultat</em></div></div>
    <div class="node">
     <svg viewBox="0 0 170 110" aria-hidden="true"><g transform="rotate(-8 70 60)"><rect x="18" y="26" width="104" height="66" rx="8" fill="#178a50"/><path d="M70 92a58 58 0 0 1 52-40v32a8 8 0 0 1-8 8z" fill="#f5c518"/><rect x="30" y="46" width="18" height="14" rx="2.5" fill="#e9c75a"/></g><rect x="118" y="14" width="38" height="70" rx="6" fill="#14191c"/><rect x="122" y="22" width="30" height="54" rx="2" fill="#fff"/><rect x="122" y="22" width="30" height="9" fill="#0f6b45"/></svg>
-    <b>Carte Vitale</b><span>ou appli carte Vitale, QR Code</span>
+    <b>Carte Vitale</b><span>ou appli carte Vitale</span>
    </div>
   </div>
   <ol class="steps4">
@@ -268,7 +265,7 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
     </div>
    </article>
    <article class="use">
-    <svg viewBox="0 0 320 200" role="img" aria-label="Téléphone présentant un QR Code au terminal, lecture affichée dans le logiciel d’accueil">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Téléphone présentant l’appli carte Vitale au terminal en sans contact, lecture affichée dans le logiciel d’accueil">
      <rect width="320" height="200" fill="var(--soft)"/>
      <rect y="140" width="320" height="10" fill="var(--c1)"/><rect y="150" width="320" height="50" fill="var(--c2)"/>
      <rect x="128" y="14" width="176" height="108" rx="7" fill="#1c2328"/><rect x="134" y="20" width="164" height="92" rx="3" fill="#fff"/><rect x="134" y="20" width="164" height="12" fill="#0f6b45"/>
@@ -278,13 +275,14 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
      <rect x="206" y="122" width="20" height="18" fill="#3a4247"/><rect x="186" y="136" width="60" height="5" rx="2.5" fill="#2c3337"/>
      <use href="#mt" x="58" y="48" width="50" height="92"/>
      <path d="M100 54c12-22 22-24 34-12" fill="none" stroke="#0f7a4a" stroke-width="2" stroke-dasharray="4 4"/>
+     <path d="M55 58a9 9 0 0 1 0 13M60 53a16 16 0 0 1 0 23" fill="none" stroke="#0f7a4a" stroke-width="2.5" stroke-linecap="round"/>
      <g transform="rotate(-10 33 66)"><rect x="12" y="30" width="40" height="72" rx="6" fill="#14191c"/><rect x="15" y="38" width="34" height="56" rx="2" fill="#fff"/>
-      <g fill="#111"><path d="M19 48h9v9h-9zm2 2v5h5v-5zM36 48h9v9h-9zm2 2v5h5v-5zM19 65h9v9h-9zm2 2v5h5v-5z" fill-rule="evenodd"/><rect x="31" y="60" width="3" height="3"/><rect x="36" y="64" width="3" height="3"/><rect x="41" y="68" width="4" height="3"/><rect x="31" y="70" width="3" height="4"/><rect x="36" y="72" width="3" height="3"/></g>
+      <rect x="15" y="38" width="34" height="9" fill="#0f6b45"/><rect x="20" y="53" width="24" height="16" rx="2.5" fill="#178a50"/><path d="M32 69a14 14 0 0 1 12-9v6a3 3 0 0 1-3 3z" fill="#f5c518"/><rect x="20" y="73" width="24" height="3" rx="1.5" fill="#e3ebe6"/>
       <rect x="21" y="82" width="22" height="4" rx="2" fill="#0f6b45"/></g>
     </svg>
     <div>
      <h3>Accueil qui reçoit les lectures</h3>
-     <p>Laboratoire, centre d’imagerie. La personne lance la lecture avec le bouton du terminal et montre son appli carte Vitale ou un QR Code. La ligne <code>_CAR_LUS_…</code> arrive dans le logiciel d’accueil sans qu’il ait rien demandé.</p>
+     <p>Laboratoire, centre d’imagerie. La personne lance la lecture avec le bouton du terminal et approche son téléphone, appli carte Vitale ouverte. La ligne <code>_CAR_LUS_…</code> arrive dans le logiciel d’accueil sans qu’il ait rien demandé.</p>
      <p class="kv">Liaison : USB ou réseau, à l’initiative du terminal</p>
      <p class="kv">Commandes : <code>CONF_COM 4</code> <code>CDE_IP_REDIR 192.168.1.10 9000</code></p>
     </div>
@@ -301,8 +299,8 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
   <div class="kms">
    <figure style="margin:0">
     <div class="km"><div class="kh2"><b>Espace carte Vitale</b><span><i></i>Terminal prêt</span></div>
-     <div class="kc"><h4>Bonjour, que souhaitez-vous faire ?</h4><div class="mt"><span class="p">Mettre à jour ma carte Vitale</span><span>Lire ma carte Vitale</span><span>Présenter l’appli carte Vitale</span><span>Scanner un QR Code</span></div></div></div>
-    <figcaption class="cap"><b>Accueil</b><span>Quatre grandes propositions, sans jargon.</span></figcaption>
+     <div class="kc"><h4>Bonjour, que souhaitez-vous faire ?</h4><div class="mt"><span class="p">Mettre à jour ma carte Vitale</span><span>Lire ma carte Vitale</span><span>Présenter l’appli carte Vitale</span></div></div></div>
+    <figcaption class="cap"><b>Accueil</b><span>Trois grandes propositions, sans jargon.</span></figcaption>
    </figure>
    <figure style="margin:0">
     <div class="km"><div class="kh2"><b>Espace carte Vitale</b><span><i class="y"></i>Terminal occupé</span></div>
@@ -334,7 +332,7 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
    <tbody>
     <tr><td><span class="tone ok"></span><code>OK</code> après mise à jour</td><td>Votre carte Vitale est à jour</td><td>Vous pouvez retirer votre carte du terminal.</td><td>Terminer</td></tr>
     <tr><td><span class="tone ok"></span><code>OK</code> après lecture</td><td>Carte lue</td><td>Les informations s’affichent sur l’écran du terminal.</td><td>Terminer</td></tr>
-    <tr><td><span class="tone ok"></span><code>_CAR_LUS_…</code></td><td>Appli carte Vitale lue, ou QR Code lu</td><td>Vos informations ont bien été transmises. Les données sont passées telles quelles au logiciel.</td><td>Terminer</td></tr>
+    <tr><td><span class="tone ok"></span><code>_CAR_LUS_…</code></td><td>Appli carte Vitale lue</td><td>Vos informations ont bien été transmises. Les données sont passées telles quelles au logiciel.</td><td>Terminer</td></tr>
     <tr><td><span class="tone er"></span><code>ERR_MAJ</code></td><td>La mise à jour n’a pas pu se faire</td><td>La raison s’affiche sur l’écran du terminal. Réessayez, ou demandez de l’aide à l’accueil.</td><td>Réessayer · Terminer</td></tr>
     <tr><td><span class="tone er"></span><code>ERR_LECTURE</code></td><td>Votre carte n’a pas pu être lue</td><td>Retirez la carte, réinsérez-la puce en premier, puis réessayez.</td><td>Réessayer · Terminer</td></tr>
     <tr><td><span class="tone wa"></span><code>ERR_DELAI</code></td><td>Le temps est écoulé</td><td>Rien n’a été présenté au terminal à temps.</td><td>Réessayer · Terminer</td></tr>
@@ -394,9 +392,8 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
       <tr><th colspan="3">Carte Vitale</th></tr>
       <tr><td><code>CDE_MAJ_CV</code></td><td>Demande la carte, la lit et la met à jour. Le terminal n’interrompt jamais l’écriture</td><td><code>OK</code> (mise à jour, ou déjà à jour)</td></tr>
       <tr><td><code>CDE_LIRE_CV</code></td><td>Demande la carte, la lit et l’affiche sur le terminal, sans la mettre à jour</td><td><code>OK</code></td></tr>
-      <tr><th colspan="3">Appli carte Vitale et QR Codes</th></tr>
-      <tr><td><code>CDE_LIRE_APP_CV</code></td><td>Ouvre la lecture de l’appli carte Vitale : la personne choisit sans contact (NFC) ou QR Code</td><td><code>_CAR_LUS_</code> + données lues</td></tr>
-      <tr><td><code>CDE_LIRE_QR</code></td><td>Ouvre directement le lecteur de QR Code ; n’importe quel QR Code est accepté</td><td><code>_CAR_LUS_</code> + texte du QR Code</td></tr>
+      <tr><th colspan="3">Appli carte Vitale</th></tr>
+      <tr><td><code>CDE_LIRE_APP_CV</code></td><td>Ouvre la lecture de l’appli carte Vitale, sans contact (NFC) : la personne approche son téléphone</td><td><code>_CAR_LUS_</code> + données lues</td></tr>
       <tr><th colspan="3">Session et interrogation</th></tr>
       <tr><td><code>CDE_LOGIN identifiant motdepasse</code></td><td>Ouvre la session NEO SV+</td><td><code>OK</code> ou <code>ERR_LOGIN</code></td></tr>
       <tr><td><code>CDE_LOGOUT</code></td><td>Ferme la session</td><td><code>OK</code></td></tr>
@@ -409,8 +406,6 @@ td:first-child code{white-space:normal;overflow-wrap:anywhere}
       <tr><td><code>CONF_APP_BOOT 1</code></td><td>NEO SV+ s’ouvre seule au démarrage du terminal (par défaut). <code>0</code> pour ne pas l’ouvrir</td><td><code>OK</code></td></tr>
       <tr><td><code>CONF_CV_SEULE 1</code></td><td>Carte Vitale uniquement : le bouton de l’appli carte Vitale est masqué. <code>0</code> pour le remettre</td><td><code>OK</code></td></tr>
       <tr><td><code>CONF_LECTURE_CV 1</code></td><td>Affiche un bouton « Lecture carte Vitale » (sans mise à jour). <code>0</code> pour le masquer (par défaut)</td><td><code>OK</code></td></tr>
-      <tr><td><code>CONF_SCAN_CAMERA</code></td><td>QR Codes lus avec la caméra (par défaut)</td><td><code>OK</code></td></tr>
-      <tr><td><code>CONF_SCAN_LASER</code></td><td>QR Codes lus avec le lecteur laser, si le terminal en a un</td><td><code>OK</code></td></tr>
       <tr><td><code>CONF_LIEN_CB 1</code></td><td>Bouton « Paiement par carte » vers l’application de paiement du terminal : <code>1</code> PAX FRv6, <code>2</code> Nepting, <code>0</code> aucun (par défaut)</td><td><code>OK</code></td></tr>
       <tr><th colspan="3">Recevoir les lectures faites sur le terminal</th></tr>
       <tr><td><code>CONF_COM 4</code></td><td>Envoie les lectures lancées au terminal sur le câble USB ; la valeur est le numéro du port COM du poste (COM4 → 4). <code>0</code> pour arrêter (par défaut)</td><td><code>OK</code></td></tr>
@@ -453,7 +448,7 @@ with serial.Serial("COM4", 115200, timeout=310) as port:
     <ol>
      <li>Ouvrez <code>index.html</code>.</li>
      <li>Touchez une proposition sur l’écran de la borne.</li>
-     <li>Jouez le patient à droite : insérer la carte, montrer un QR Code, annuler ou laisser expirer.</li>
+     <li>Jouez le patient à droite : insérer la carte, approcher le téléphone, annuler ou laisser expirer.</li>
     </ol>
     <p>Choisissez « Illisible » ou « Mise à jour refusée » pour voir chaque message d’erreur.</p>
    </article>
@@ -485,23 +480,23 @@ const I={
  card:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><rect x="8" y="12" width="6" height="5" rx="1" fill="currentColor" stroke="none"/>'),
  read:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><path d="M15 13h9M15 17h9M8 13h3"/>'),
  phone:sv('<rect x="9" y="3" width="14" height="26" rx="3"/><path d="M14 25h4"/>'),
- qr:'<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M5 5h9v9H5zm2 2v5h5V7zm11-2h9v9h-9zm2 2v5h5V7zM5 18h9v9H5zm2 2v5h5v-5z"/><path d="M18 18h3v3h-3zm3 3h3v3h-3zm3-3h3v3h-3zm-6 6h3v3h-3zm6 0h3v3h-3z"/></svg>',
  ok:'<svg class="big ok-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>',
  ko:'<svg class="big err-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="32" cy="32" r="28"/><path d="M23 23l18 18M41 23L23 41"/></svg>',
  insert:'<svg class="big" viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="42" rx="3" fill="#1f9d5a"/><rect x="24" y="30" width="8" height="7" rx="1.5" fill="#f5c518"/><rect x="6" y="44" width="52" height="8" rx="4" fill="#14221b"/><path d="M32 56v6" stroke="#0f6b45" stroke-width="3"/></svg>',
  gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+ waves:'<svg class="big" viewBox="0 0 64 64" fill="none" stroke="#0f6b45" stroke-width="4" stroke-linecap="round"><path d="M20 22a14 14 0 0 1 0 20M30 15a24 24 0 0 1 0 34M40 8a34 34 0 0 1 0 48"/></svg>',
  kcard:'<svg viewBox="0 0 120 76" width="120" height="76"><rect width="120" height="76" rx="8" fill="#178a50"/><path d="M62 76a64 64 0 0 1 58-44v36a8 8 0 0 1-8 8z" fill="#f5c518"/><rect x="12" y="24" width="18" height="14" rx="2.5" fill="#e9c75a"/></svg>'
 };
 const cancelB='<button class="tb cen" type="button" tabindex="-1">Annuler</button>';
 const msg=(ic,t,s,x='')=>`<div class="sc c">${ic}<p class="tt">${t}</p>${s?`<p class="ts">${s}</p>`:''}${x}</div>`;
 const SHOTS=[
- {c:'Accueil',d:'Réglages par défaut, session ouverte.',h:`<div class="sc"><p class="tt">Que voulez-vous faire ?</p><div class="tb p">${I.card}<span>Mise à jour carte Vitale<small>Insérer la carte</small></span></div><div class="tb">${I.phone}<span>Appli carte Vitale<small>Sans contact ou QR Code</small></span></div><p class="tfoot">Session pharmacie-01 · licence active</p></div>`},
+ {c:'Accueil',d:'Réglages par défaut, session ouverte.',h:`<div class="sc"><p class="tt">Que voulez-vous faire ?</p><div class="tb p">${I.card}<span>Mise à jour carte Vitale<small>Insérer la carte</small></span></div><div class="tb">${I.phone}<span>Appli carte Vitale<small>Sans contact</small></span></div><p class="tfoot">Session pharmacie-01 · licence active</p></div>`},
  {c:'Mode borne',d:'Après CONF_MODE_BORNE 1 : seule la mise à jour est proposée.',full:'Borne',h:msg(I.kcard,'Mettez à jour votre carte Vitale','Touchez Commencer, puis insérez la carte en bas du terminal.','<div class="tb p cen">Commencer</div>')},
  {c:'Insérez la carte',d:'Après CDE_MAJ_CV : compte à rebours de CONF_DELAI.',h:msg(I.insert,'Insérez votre carte Vitale','Mise à jour de la carte',`<div class="ring"><svg viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="34"/><circle class="rp" cx="40" cy="40" r="34" style="stroke-dashoffset:42"/></svg><span>24</span></div>${cancelB}`)},
  {c:'Mise à jour en cours',d:'Le terminal ne s’interrompt jamais pendant l’écriture.',h:`<div class="sc c"><span class="bspin"></span><p class="tt">Mise à jour en cours</p><div class="prog"><i></i></div><p class="warn">Ne retirez pas votre carte</p></div>`},
  {c:'Carte mise à jour',d:'Le terminal répond OK au logiciel.',h:msg(I.ok,'Carte mise à jour','Vous pouvez retirer votre carte.')},
- {c:'Appli carte Vitale',d:'Après CDE_LIRE_APP_CV : la personne choisit.',h:`<div class="sc"><p class="tt">Appli carte Vitale</p><p class="ts">Choisissez comment la présenter.</p><div class="tb p">${I.phone}<span>Sans contact<small>Approcher le téléphone</small></span></div><div class="tb">${I.qr}<span>QR Code<small>Montrer le QR Code de l’appli</small></span></div><p class="ts">Délai restant : <b>27</b> s</p>${cancelB}</div>`},
- {c:'Lecture de QR Code',d:'Après CDE_LIRE_QR : caméra ou lecteur laser.',h:`<div class="sc c"><div class="vf"><i></i></div><p class="tt">Présentez le QR Code</p><p class="ts">Caméra · <b>28</b> s</p>${cancelB}</div>`},
+ {c:'Appli carte Vitale',d:'Après CDE_LIRE_APP_CV : le terminal attend le téléphone.',h:msg(I.waves,'Approchez votre téléphone','Appli carte Vitale ouverte, contre le haut du terminal.','<p class="ts">Délai restant : <b>28</b> s</p>'+cancelB)},
+ {c:'Appli carte Vitale lue',d:'Le terminal renvoie _CAR_LUS_ suivi des données lues.',h:msg(I.ok,'Appli carte Vitale lue','Vous pouvez reprendre votre téléphone.')},
  {c:'Mise à jour refusée',d:'Le terminal répond ERR_MAJ, le motif reste affiché.',h:msg(I.ko,'Mise à jour refusée','Motif : le service de mise à jour a refusé l’opération.')}
 ];
 $('#shots').innerHTML=SHOTS.map(s=>{
