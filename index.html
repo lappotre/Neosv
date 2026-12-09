@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Poste de test NEO SV+</title>
-<meta name="claude:search" content="Logiciel de test qui pilote un terminal de paiement Android exécutant NEO SV+ : écran de borne lisible (mettre à jour ou lire sa carte Vitale, présenter l'appli carte Vitale, scanner un QR Code), messages clairs pour chaque résultat, réglages du terminal en langage simple et journal technique des échanges. Fonctionne en simulation avec un terminal dessiné et un panneau patient, sur ordinateur comme sur téléphone (onglets Borne, Terminal, Réglages, Journal), ou avec un vrai terminal relié en USB dans Chrome ou Edge sur ordinateur.">
+<meta name="claude:search" content="Logiciel de test qui pilote un terminal de paiement Android exécutant NEO SV+ : écran de borne lisible (mettre à jour ou lire sa carte Vitale, présenter l'appli carte Vitale), messages clairs pour chaque résultat, réglages du terminal en langage simple et journal technique des échanges. Fonctionne en simulation avec un terminal dessiné et un panneau patient, sur ordinateur comme sur téléphone (onglets Borne, Terminal, Réglages, Journal), ou avec un vrai terminal relié en USB dans Chrome ou Edge sur ordinateur.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@ code{font-family:var(--mono)}
 .tile svg{width:48px;height:48px;color:var(--vg);flex:none}
 .tile b{display:block;font:700 22px/1.15 var(--disp)}
 .tile small{display:block;margin-top:5px;font-size:16px;color:var(--mut)}
-.tile.p{background:var(--vg);border-color:var(--vg);color:var(--panel)}
+.tile.p{background:var(--vg);border-color:var(--vg);color:var(--panel);grid-column:1/-1}
 .tile.p svg,.tile.p small{color:var(--panel)}
 .tile:hover:not(:disabled){border-color:var(--vg)}
 .kwarn{margin:20px 0 0;padding:12px 14px;border-radius:12px;background:rgba(220,80,60,.13);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
@@ -144,11 +144,6 @@ code{font-family:var(--mono)}
 .dl{width:100%;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:13px}
 .dl dt{color:#5b6b63}
 .dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-.vf{width:128px;height:128px;position:relative;border-radius:10px;background:#1b2327;display:grid;place-items:center;flex:none}
-.vf::before{content:"";position:absolute;top:12px;right:12px;bottom:12px;left:12px;border:2px solid rgba(255,255,255,.75);border-radius:6px}
-.vf .scan{position:absolute;left:14px;right:14px;top:50%;height:2px;background:#3ddc84;box-shadow:0 0 8px #3ddc84;animation:scan 1.4s ease-in-out infinite alternate}
-.vf.lz .scan{background:#ff3b30;box-shadow:0 0 8px #ff3b30}
-@keyframes scan{from{top:18%}to{top:82%}}
 .ok-i{color:#11804c}
 .err-i{color:#c63d2b}
 .dr{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);color:var(--ink);z-index:40;display:flex;flex-direction:column;transform:translateX(105%);visibility:hidden;transition:transform .25s,visibility .25s;box-shadow:-12px 0 32px -16px rgba(0,0,0,.55)}
@@ -217,7 +212,7 @@ body[data-v=terminal] .kiosk{display:none}
 .kiosk{min-height:calc(100vh - 150px);min-height:calc(100dvh - 150px)}
 .side{padding-top:0;gap:6px}
 .term{zoom:.8}
-.side .pat{max-width:420px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 12px}
+.side .pat{max-width:420px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 12px}
 .pat>label{font-size:12px;margin-bottom:-2px}
 .pa{font-size:13px;text-align:center;padding:4px 6px;line-height:1.2}
 .hint{min-height:0;font-size:12.5px}
@@ -260,7 +255,7 @@ body[data-v=terminal] .kiosk{display:none}
     <h1>Ouvrez ce fichier dans un navigateur</h1>
     <p>Le poste de test a besoin d’un navigateur (Chrome, Safari, Edge, Firefox) pour fonctionner. Si vous voyez ce message, le fichier est affiché dans un simple aperçu qui n’exécute pas le logiciel.</p>
     <p>Sur Android : ouvrez le fichier depuis les téléchargements de Chrome, ou avec Chrome depuis l’app Fichiers.</p>
-    <p>Sur iPhone : l’aperçu de l’app Fichiers n’exécute pas le logiciel. Ouvrez plutôt le lien en ligne du poste de test dans Safari.</p>
+    <p>Sur iPhone : l’aperçu de l’app Fichiers n’exécute pas le logiciel. Ouvrez plutôt <a href="https://lappotre.github.io/Neosv/" style="color:var(--vg);font-weight:600">lappotre.github.io/Neosv</a> dans Safari.</p>
    </div>
   </div>
  </section>
@@ -279,7 +274,6 @@ body[data-v=terminal] .kiosk{display:none}
    <select id="scen"><option value="maj">À mettre à jour</option><option value="ajour">Déjà à jour</option><option value="illisible">Illisible</option><option value="refus">Mise à jour refusée</option></select>
    <button class="pa hot" id="pa-card" type="button">Insérer la carte</button>
    <button class="pa hot" id="pa-nfc" type="button">Téléphone (NFC)</button>
-   <button class="pa hot" id="pa-qr" type="button">Montrer un QR</button>
    <button class="pa" id="pa-cancel" type="button">Annuler</button>
    <button class="pa" id="pa-wait" type="button">Laisser expirer</button>
    <p id="hint" class="hint"></p>
@@ -337,14 +331,13 @@ body[data-v=terminal] .kiosk{display:none}
    <div class="row"><div><b>Ouvrir au démarrage</b><span class="d">NEO SV+ s’ouvre toute seule quand le terminal s’allume.</span></div><button class="sw" role="switch" type="button" data-k="boot" aria-checked="true" aria-label="Ouvrir au démarrage"></button></div>
    <div class="row"><div><b>Carte Vitale uniquement</b><span class="d">Masque le bouton « Appli carte Vitale » sur le terminal.</span></div><button class="sw" role="switch" type="button" data-k="cvseule" aria-checked="false" aria-label="Carte Vitale uniquement"></button></div>
    <div class="row"><div><b>Bouton « Lecture carte Vitale »</b><span class="d">Lecture sans mise à jour, depuis l’écran du terminal.</span></div><button class="sw" role="switch" type="button" data-k="lecture" aria-checked="false" aria-label="Bouton Lecture carte Vitale"></button></div>
-   <div class="row"><div><b>Lecture des QR Codes</b></div><div class="seg" data-k="scan"><button type="button" data-v="CAMERA">Caméra</button><button type="button" data-v="LASER">Lecteur laser</button></div></div>
    <div class="row"><div><b>Bouton « Paiement par carte »</b><span class="d">Ouvre l’application de paiement du terminal.</span></div></div>
    <div class="seg" data-k="cb"><button type="button" data-v="0">Aucun</button><button type="button" data-v="1">PAX FRv6</button><button type="button" data-v="2">Nepting</button></div>
    <p id="rsConf" class="rs"></p>
   </section>
   <section class="sg">
    <h3>Recevoir les lectures faites au terminal</h3>
-   <p class="help">Quand la personne lance elle-même une lecture (appli carte Vitale ou QR Code) avec le bouton du terminal, le résultat peut être envoyé à ce poste.</p>
+   <p class="help">Quand la personne lance elle-même une lecture de l’appli carte Vitale avec le bouton du terminal, le résultat peut être envoyé à ce poste.</p>
    <div class="row"><div><b>Par le câble USB</b><span class="d">Numéro du port COM du terminal sur ce poste.</span></div><div class="num">COM<input id="iCom" type="number" min="1" max="255" value="4" aria-label="Numéro de port COM"></div><button class="sw" role="switch" type="button" data-k="com" aria-checked="false" aria-label="Envoi par câble USB"></button></div>
    <div class="row"><div><b>Par le réseau</b><span class="d">Le terminal se connecte à cette adresse, écrit la ligne et ferme.</span></div><button class="sw" role="switch" type="button" data-k="redir" aria-checked="false" aria-label="Envoi par le réseau"></button></div>
    <div class="two"><label>Adresse IP de ce poste<input id="iIp" value="192.168.1.10" spellcheck="false"></label><label>Port<input id="iPort" type="number" value="9000"></label></div>
@@ -372,15 +365,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const p2=n=>String(n).padStart(2,'0'),hhmm=d=>p2(d.getHours())+':'+p2(d.getMinutes()),hms=d=>hhmm(d)+':'+p2(d.getSeconds());
 
 /* ================= Terminal simulé : NEO SV+ sur le PAX ================= */
-const TC={DELAI:30,MODE_BORNE:0,MODE_MASTER:0,APP_BOOT:1,CV_SEULE:0,LECTURE_CV:0,SCAN:'CAMERA',LIEN_CB:0,COM:0,REDIR:''};
+const TC={DELAI:30,MODE_BORNE:0,MODE_MASTER:0,APP_BOOT:1,CV_SEULE:0,LECTURE_CV:0,LIEN_CB:0,COM:0,REDIR:''};
 const TS={logged:true,user:'pharmacie-01',busy:null,remote:false,screen:'home',left:0,cd:null,homeT:null,err:null,done:'',doneSub:'',readMsg:'',scen:'maj',note:''};
-const APP='PB83N8746746*98ZU5KQ4R7T2W9X6',QRT='https://exemple.fr/rdv/48213',SERIE='1234567890';
+const APP='PB83N8746746*98ZU5KQ4R7T2W9X6',SERIE='1234567890';
 const sv=b=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
 const I={
  card:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><rect x="8" y="12" width="6" height="5" rx="1" fill="currentColor" stroke="none"/>'),
  read:sv('<rect x="4" y="8" width="24" height="16" rx="2.5"/><path d="M15 13h9M15 17h9M8 13h3"/>'),
  phone:sv('<rect x="9" y="3" width="14" height="26" rx="3"/><path d="M14 25h4"/>'),
- qr:'<svg viewBox="0 0 32 32" fill="currentColor"><path fill-rule="evenodd" d="M5 5h9v9H5zm2 2v5h5V7zm11-2h9v9h-9zm2 2v5h5V7zM5 18h9v9H5zm2 2v5h5v-5z"/><path d="M18 18h3v3h-3zm3 3h3v3h-3zm3-3h3v3h-3zm-6 6h3v3h-3zm6 0h3v3h-3z"/></svg>',
  cb:sv('<rect x="3" y="7" width="26" height="18" rx="2.5"/><path d="M3 12h26M7 20h6"/>'),
  ok:'<svg class="big ok-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>',
  ko:'<svg class="big err-i" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="32" cy="32" r="28"/><path d="M23 23l18 18M41 23L23 41"/></svg>',
@@ -390,8 +382,6 @@ const I={
  gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
  kcard:'<svg viewBox="0 0 120 76" width="120" height="76"><rect width="120" height="76" rx="8" fill="#178a50"/><path d="M62 76a64 64 0 0 1 58-44v36a8 8 0 0 1-8 8z" fill="#f5c518"/><rect x="12" y="24" width="18" height="14" rx="2.5" fill="#e9c75a"/></svg>'
 };
-const QRP=(()=>{let s=7,o='';const r=()=>(s=s*16807%2147483647)/2147483647;for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(r()<.5)o+=`M${x} ${y}h1v1h-1z`}const f=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;return `<rect x="-1" y="-1" width="23" height="23" fill="#fff"/><path d="${o}" fill="#111"/><path fill-rule="evenodd" fill="#111" d="${f(0,0)}${f(14,0)}${f(0,14)}"/>`})();
-const qrSvg=(x,y,w,st='')=>`<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="-1 -1 23 23" style="${st}">${QRP}</svg>`;
 const cancelB='<button class="tb cen" data-act="cancel">Annuler</button>';
 const cdTxt=()=>`<p class="ts">Délai restant : <b id="cdT">${TS.left}</b> s</p>`;
 const msg=(ic,t,s,x='')=>`<div class="sc c">${ic}<p class="tt">${t}</p>${s?`<p class="ts">${s}</p>`:''}${x}</div>`;
@@ -400,17 +390,14 @@ function tbody(){
   case 'login':return `<div class="sc c">${I.lock}<p class="tt">Session fermée</p><p class="ts">Connectez-vous avec le compte fourni avec la licence.</p><div class="fld">Identifiant</div><div class="fld">Mot de passe</div><button class="tb p cen" data-act="login">Se connecter</button></div>`;
   case 'home':
    if(TC.MODE_BORNE)return `<div class="sc c">${I.kcard}<p class="tt">Mettez à jour votre carte Vitale</p><p class="ts">Touchez Commencer, puis insérez la carte en bas du terminal.</p><button class="tb p cen" data-act="maj">Commencer</button></div>`;
-   return `<div class="sc"><p class="tt">Que voulez-vous faire ?</p><button class="tb p" data-act="maj">${I.card}<span>Mise à jour carte Vitale<small>Insérer la carte</small></span></button>${TC.LECTURE_CV?`<button class="tb" data-act="lire">${I.read}<span>Lecture carte Vitale<small>Sans mise à jour</small></span></button>`:''}${TC.CV_SEULE?'':`<button class="tb" data-act="app">${I.phone}<span>Appli carte Vitale<small>Sans contact ou QR Code</small></span></button>`}${TC.LIEN_CB?`<button class="tb" data-act="pay">${I.cb}<span>Paiement par carte<small>${TC.LIEN_CB==2?'Nepting':'PAX FRv6'}</small></span></button>`:''}<p class="tfoot">Session ${esc(TS.user)} · licence active</p></div>`;
+   return `<div class="sc"><p class="tt">Que voulez-vous faire ?</p><button class="tb p" data-act="maj">${I.card}<span>Mise à jour carte Vitale<small>Insérer la carte</small></span></button>${TC.LECTURE_CV?`<button class="tb" data-act="lire">${I.read}<span>Lecture carte Vitale<small>Sans mise à jour</small></span></button>`:''}${TC.CV_SEULE?'':`<button class="tb" data-act="app">${I.phone}<span>Appli carte Vitale<small>Sans contact</small></span></button>`}${TC.LIEN_CB?`<button class="tb" data-act="pay">${I.cb}<span>Paiement par carte<small>${TC.LIEN_CB==2?'Nepting':'PAX FRv6'}</small></span></button>`:''}<p class="tfoot">Session ${esc(TS.user)} · licence active</p></div>`;
   case 'card':{const off=213.6*(1-TS.left/TC.DELAI);return msg(I.insert,'Insérez votre carte Vitale',TS.busy==='maj'?'Mise à jour de la carte':'Lecture de la carte',`<div class="ring"><svg viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="34"/><circle id="cdR" class="rp" cx="40" cy="40" r="34" style="stroke-dashoffset:${off}"/></svg><span id="cdT">${TS.left}</span></div>${cancelB}`)}
   case 'reading':return msg('<span class="bspin"></span>',TS.readMsg,'');
   case 'writing':return `<div class="sc c"><span class="bspin"></span><p class="tt">Mise à jour en cours</p><div class="prog"><i></i></div><p class="warn">Ne retirez pas votre carte</p></div>`;
   case 'done':return msg(I.ok,TS.done,TS.doneSub);
   case 'show':return `<div class="sc"><p class="tt">Carte Vitale lue</p><dl class="dl"><dt>Nom</dt><dd>DURAND Camille</dd><dt>N° sécu</dt><dd>2 91 03 69 123 456 78</dd><dt>Régime</dt><dd>Général</dd><dt>Caisse</dt><dd>CPAM 691</dd><dt>Ayants droit</dt><dd>2</dd></dl><p class="ts">Données fictives · carte non modifiée</p></div>`;
   case 'err':return msg(I.ko,TS.err.t,TS.err.m);
-  case 'appchoice':return `<div class="sc"><p class="tt">Appli carte Vitale</p><p class="ts">Choisissez comment la présenter.</p><button class="tb p" data-act="nfc">${I.phone}<span>Sans contact<small>Approcher le téléphone</small></span></button><button class="tb" data-act="qr">${I.qr}<span>QR Code<small>Montrer le QR Code de l’appli</small></span></button>${cdTxt()}${cancelB}</div>`;
   case 'nfc':return msg(I.waves,'Approchez votre téléphone','Appli carte Vitale ouverte, contre le haut du terminal.',cdTxt()+cancelB);
-  case 'qr':return `<div class="sc c"><div class="vf${TC.SCAN==='LASER'?' lz':''}"><i class="scan"></i></div><p class="tt">${TS.busy==='app'?'QR Code de l’appli':'Présentez le QR Code'}</p><p class="ts">${TC.SCAN==='LASER'?'Lecteur laser':'Caméra'} · <b id="cdT">${TS.left}</b> s</p>${cancelB}</div>`;
-  case 'qrok':return `<div class="sc c"><div class="vf">${qrSvg(0,0,92,'position:relative')}</div><p class="tt">QR Code lu</p></div>`;
   case 'pay':return msg(I.cb.replace('<svg ','<svg style="width:60px;height:60px;color:#0f6b45" '),'Paiement par carte','Ouverture de '+(TC.LIEN_CB==2?'Nepting':'PAX FRv6')+'…');
  }
  return '';
@@ -421,21 +408,18 @@ function tscr(){
  const ab=`<div class="ab"><b>NEO SV+</b>${TC.MODE_BORNE?'<span class="tag">Borne</span>':TC.MODE_MASTER?'<span class="tag">Principale</span>':''}${TC.MODE_BORNE?'':I.gear}</div>`;
  return sb+ab+tbody()+(full?'':'<div class="nb"><i></i><i></i><i></i></div>');
 }
-const WAITS=['card','appchoice','nfc','qr'];
+const WAITS=['card','nfc'];
 function pat(){
  const w=TS.busy&&WAITS.includes(TS.screen);
  $('#pa-card').disabled=TS.screen!=='card';
- $('#pa-nfc').disabled=!['appchoice','nfc'].includes(TS.screen);
- $('#pa-qr').disabled=!['appchoice','qr'].includes(TS.screen);
+ $('#pa-nfc').disabled=TS.screen!=='nfc';
  $('#pa-cancel').disabled=!w;$('#pa-wait').disabled=!w;
  const td=$('#tdot');if(td)td.classList.toggle('on',w);
  let h;
  if(!TS.busy)h=TS.note||(TS.logged?'Rien en cours. Choisissez une action sur l’écran de la borne, ou touchez l’écran du terminal.':'Session fermée sur le terminal : il refusera toutes les demandes. Ouvrez la session dans Réglages, ou sur l’écran du terminal.');
  else if(TS.screen==='writing')h='Écriture sur la carte : le terminal ne s’interrompt jamais pendant cette étape.';
  else if(TS.screen==='card')h='Le terminal attend la carte Vitale.';
- else if(TS.screen==='appchoice')h='La personne choisit sur le terminal : sans contact ou QR Code.';
  else if(TS.screen==='nfc')h='Le terminal attend le téléphone.';
- else if(TS.screen==='qr')h='Le terminal attend un QR Code.';
  else h='Lecture en cours…';
  $('#hint').textContent=h;
 }
@@ -451,21 +435,19 @@ function handle(line){
   case 'CDE_MAJ_CV':return n?out('ERR_CDE'):start('maj',true);
   case 'CDE_LIRE_CV':return n?out('ERR_CDE'):start('lire',true);
   case 'CDE_LIRE_APP_CV':return n?out('ERR_CDE'):start('app',true);
-  case 'CDE_LIRE_QR':return n?out('ERR_CDE'):start('qr',true);
   case 'CDE_LOGIN':
    if(n!==2)return out('ERR_CDE');
    if(a[1].length<4)return out('ERR_LOGIN');
    TS.logged=true;TS.user=a[0];TS.screen='home';tdraw();return out('OK');
   case 'CDE_LOGOUT':if(n)return out('ERR_CDE');TS.logged=false;TS.screen='login';tdraw();return out('OK');
   case 'CDE_NUM_SERIE':return out(n?'ERR_CDE':SERIE);
-  case 'CDE_PARAMS_RECUP':return out(n?'ERR_CDE':`CONF_DELAI=${TC.DELAI};CONF_MODE_BORNE=${TC.MODE_BORNE};CONF_MODE_MASTER=${TC.MODE_MASTER};CONF_APP_BOOT=${TC.APP_BOOT};CONF_CV_SEULE=${TC.CV_SEULE};CONF_LECTURE_CV=${TC.LECTURE_CV};CONF_SCAN=${TC.SCAN};CONF_LIEN_CB=${TC.LIEN_CB};CONF_COM=${TC.COM};CDE_IP_REDIR=${TC.REDIR}`);
+  case 'CDE_PARAMS_RECUP':return out(n?'ERR_CDE':`CONF_DELAI=${TC.DELAI};CONF_MODE_BORNE=${TC.MODE_BORNE};CONF_MODE_MASTER=${TC.MODE_MASTER};CONF_APP_BOOT=${TC.APP_BOOT};CONF_CV_SEULE=${TC.CV_SEULE};CONF_LECTURE_CV=${TC.LECTURE_CV};CONF_LIEN_CB=${TC.LIEN_CB};CONF_COM=${TC.COM};CDE_IP_REDIR=${TC.REDIR}`);
   case 'CONF_DELAI':return(n===1&&/^\d+$/.test(v)&&+v>=10&&+v<=300)?tset('DELAI',+v):out('ERR_CDE');
   case 'CONF_MODE_BORNE':return bin('MODE_BORNE');
   case 'CONF_MODE_MASTER':return bin('MODE_MASTER');
   case 'CONF_APP_BOOT':return bin('APP_BOOT');
   case 'CONF_CV_SEULE':return bin('CV_SEULE');
   case 'CONF_LECTURE_CV':return bin('LECTURE_CV');
-  case 'CONF_SCAN_CAMERA':case 'CONF_SCAN_LASER':return n?out('ERR_CDE'):tset('SCAN',w.slice(10));
   case 'CONF_LIEN_CB':return(n===1&&/^[012]$/.test(v))?tset('LIEN_CB',+v):out('ERR_CDE');
   case 'CONF_COM':return(n===1&&/^\d{1,3}$/.test(v)&&+v<=255)?tset('COM',+v):out('ERR_CDE');
   case 'CDE_IP_REDIR':
@@ -485,7 +467,7 @@ const cardIn=()=>$('#card').classList.add('in'),cardOut=()=>$('#card').classList
 function start(kind,remote){
  clearTimeout(TS.homeT);cardOut();
  TS.busy=kind;TS.remote=remote;TS.note='';
- TS.screen=kind==='app'?'appchoice':kind==='qr'?'qr':'card';
+ TS.screen=kind==='app'?'nfc':'card';
  TS.left=TC.DELAI;stopCd();TS.cd=setInterval(tickCd,1000);
  tdraw();
 }
@@ -518,33 +500,26 @@ function insertCard(){
  },1200);
 }
 function presentPhone(){
- if(!['appchoice','nfc'].includes(TS.screen))return;
+ if(TS.screen!=='nfc')return;
  stopCd();TS.screen='reading';TS.readMsg='Lecture sans contact…';tdraw();
  setTimeout(()=>{TS.done='Appli carte Vitale lue';TS.doneSub='Vous pouvez reprendre votre téléphone.';TS.screen='done';finish('_CAR_LUS_'+APP)},1000);
-}
-function presentQR(){
- if(!['appchoice','qr'].includes(TS.screen))return;
- stopCd();const app=TS.busy==='app';TS.screen='qrok';tdraw();
- setTimeout(()=>finish('_CAR_LUS_'+(app?APP:QRT)),900);
 }
 $('#scen').addEventListener('change',e=>{TS.scen=e.target.value});
 $('#pa-card').addEventListener('click',insertCard);
 $('#pa-nfc').addEventListener('click',presentPhone);
-$('#pa-qr').addEventListener('click',presentQR);
 $('#pa-cancel').addEventListener('click',cancelOp);
 $('#pa-wait').addEventListener('click',()=>{if(TS.busy&&WAITS.includes(TS.screen))expire()});
 $('#screen').addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;
  if(k==='login'){TS.logged=true;TS.user='pharmacie-01';TS.screen='home';tdraw();return}
  if(k==='cancel')return cancelOp();
- if((k==='nfc'||k==='qr')&&TS.screen==='appchoice'){TS.screen=k;tdraw();return}
  if(TS.busy)return;
  if(k==='pay'){clearTimeout(TS.homeT);TS.screen='pay';tdraw();TS.homeT=setTimeout(()=>{if(!TS.busy){TS.screen='home';tdraw()}},2500);return}
  if(k==='maj'||k==='lire'||k==='app')start(k,false);
 });
 
 /* ================= Logiciel de la borne ================= */
-const B={mode:'sim',connected:true,pending:null,op:null,view:'home',res:null,t0:0,back:0,serie:'',session:'',p:{delai:30,borne:0,master:0,boot:1,cvseule:0,lecture:0,scan:'CAMERA',cb:0,com:0,redir:'',raw:''}};
+const B={mode:'sim',connected:true,pending:null,op:null,view:'home',res:null,t0:0,back:0,serie:'',session:'',p:{delai:30,borne:0,master:0,boot:1,cvseule:0,lecture:0,cb:0,com:0,redir:'',raw:''}};
 const SER={port:null,reader:null,writer:null,buf:''};
 const lines=[];
 function log(d,txt,o={}){
@@ -574,7 +549,7 @@ function raw(cmd,ms){
 let chain=Promise.resolve();
 function ask(cmd,ms=10000){const p=chain.then(()=>raw(cmd,ms));chain=p.catch(()=>{});return p}
 function onLine(l){
- const p=B.pending,readCmd=p&&/^CDE_LIRE_(APP_CV|QR)$/.test(p.cmd);
+ const p=B.pending,readCmd=p&&/^CDE_LIRE_APP_CV$/.test(p.cmd);
  if(p&&(!l.startsWith('_CAR_LUS_')||readCmd)){
   log('←',l,{cr:1});clearTimeout(p.timer);B.pending=null;
   if(p.cmd.startsWith('CDE_LOGIN')){if(l==='OK')B.session='open'}
@@ -629,7 +604,6 @@ function applyParams(line){
  if('CONF_APP_BOOT' in o)P.boot=b('CONF_APP_BOOT');
  if('CONF_CV_SEULE' in o)P.cvseule=b('CONF_CV_SEULE');
  if('CONF_LECTURE_CV' in o)P.lecture=b('CONF_LECTURE_CV');
- if(o.CONF_SCAN)P.scan=/LASER/i.test(o.CONF_SCAN)?'LASER':'CAMERA';else if('CONF_SCAN_LASER' in o)P.scan=o.CONF_SCAN_LASER==='1'?'LASER':'CAMERA';
  if('CONF_LIEN_CB' in o)P.cb=+o.CONF_LIEN_CB||0;
  if('CONF_COM' in o)P.com=+o.CONF_COM||0;
  if('CDE_IP_REDIR' in o)P.redir=o.CDE_IP_REDIR.replace(':',' ').trim();
@@ -642,7 +616,7 @@ async function refresh(){
  }catch(e){}
  renderAll();
 }
-const OPS={maj:'CDE_MAJ_CV',lire:'CDE_LIRE_CV',app:'CDE_LIRE_APP_CV',qr:'CDE_LIRE_QR'};
+const OPS={maj:'CDE_MAJ_CV',lire:'CDE_LIRE_CV',app:'CDE_LIRE_APP_CV'};
 async function run(op){
  if(B.pending||B.op)return;
  if(B.mode==='usb'&&!B.connected){B.view='nocon';renderK();return}
@@ -658,8 +632,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTim
 const IC={
  maj:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="30" height="21" rx="3"/><rect x="8" y="14" width="7" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M31 33a8 8 0 0 1 13-5M44 23v5h-5"/><path d="M45 37a8 8 0 0 1-13 5M32 47v-5h5"/></svg>',
  lire:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="40" height="27" rx="4"/><rect x="10" y="18" width="8" height="7" rx="1" fill="currentColor" stroke="none"/><path d="M24 19h14M24 25h14M10 31h28"/></svg>',
- app:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="20" height="40" rx="4"/><path d="M15 38h6M34 17a9 9 0 0 1 0 14M39 12a16 16 0 0 1 0 24"/></svg>',
- qr:'<svg viewBox="0 0 48 48" fill="currentColor"><path fill-rule="evenodd" d="M6 6h14v14H6zm3 3v8h8V9zm19-3h14v14H28zm3 3v8h8V9zM6 28h14v14H6zm3 3v8h8v-8z"/><path d="M28 28h5v5h-5zm5 5h5v5h-5zm5-5h4v5h-4zm-10 10h5v4h-5zm10 0h4v4h-4z"/></svg>'
+ app:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="20" height="40" rx="4"/><path d="M15 38h6M34 17a9 9 0 0 1 0 14M39 12a16 16 0 0 1 0 24"/></svg>'
 };
 const RI={
  ok:'<svg viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="46" cy="46" r="40"/><path d="M29 47l12 12 23-25"/></svg>',
@@ -669,20 +642,17 @@ const RI={
 const TILES=[
  {op:'maj',p:1,t:'Mettre à jour ma carte Vitale',s:'Insérez la carte dans le terminal'},
  {op:'lire',t:'Lire ma carte Vitale',s:'Voir les informations, sans mise à jour'},
- {op:'app',t:'Présenter l’appli carte Vitale',s:'Avec votre téléphone : sans contact ou QR Code'},
- {op:'qr',t:'Scanner un QR Code',s:'Rendez-vous, ordonnance ou tout autre QR Code'}];
+ {op:'app',t:'Présenter l’appli carte Vitale',s:'Avec votre téléphone, sans contact'}];
 const ground='<ellipse cx="110" cy="190" rx="74" ry="7" fill="rgba(0,0,0,.12)"/>';
 const ILL={
  card:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<g class="bob"><rect x="80" y="140" width="60" height="40" rx="5" fill="#178a50"/><path d="M114 180a30 30 0 0 1 26-22v17a5 5 0 0 1-5 5z" fill="#f5c518"/></g><use href="#mt" x="70" y="8" width="80" height="147"/><path d="M178 178v-40m-9 9 9-9 9 9" fill="none" stroke="var(--vg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
- app:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<use href="#mt" x="30" y="30" width="86" height="158"/><path d="M128 74a16 16 0 0 1 0 22M138 66a28 28 0 0 1 0 38" fill="none" stroke="var(--vg)" stroke-width="4" stroke-linecap="round"/><g class="bob"><rect x="150" y="34" width="50" height="92" rx="8" fill="#14191c"/><rect x="155" y="44" width="40" height="72" rx="3" fill="#fff"/><rect x="155" y="44" width="40" height="12" fill="#0f6b45"/><rect x="163" y="66" width="24" height="24" rx="3" fill="#178a50"/><path d="M175 90a14 14 0 0 1 12-10v7a3 3 0 0 1-3 3z" fill="#f5c518"/></g></svg>`,
- qr:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<use href="#mt" x="30" y="30" width="86" height="158"/><g class="bob"><rect x="132" y="40" width="72" height="88" rx="6" fill="#fff" stroke="#cfd8d3" stroke-width="2"/>${qrSvg(142,50,52)}<rect x="144" y="110" width="48" height="6" rx="3" fill="#e3ebe6"/></g></svg>`
+ app:`<svg viewBox="0 0 220 200" aria-hidden="true">${ground}<use href="#mt" x="30" y="30" width="86" height="158"/><path d="M128 74a16 16 0 0 1 0 22M138 66a28 28 0 0 1 0 38" fill="none" stroke="var(--vg)" stroke-width="4" stroke-linecap="round"/><g class="bob"><rect x="150" y="34" width="50" height="92" rx="8" fill="#14191c"/><rect x="155" y="44" width="40" height="72" rx="3" fill="#fff"/><rect x="155" y="44" width="40" height="12" fill="#0f6b45"/><rect x="163" y="66" width="24" height="24" rx="3" fill="#178a50"/><path d="M175 90a14 14 0 0 1 12-10v7a3 3 0 0 1-3 3z" fill="#f5c518"/></g></svg>`
 };
 function waitText(op){
  const card=['Glissez la carte en bas du terminal, puce en premier.'];
  if(op==='maj')return {t:'Insérez votre carte Vitale dans le terminal',s:card.concat('Laissez-la en place pendant la mise à jour.','Retirez-la quand le terminal vous l’indique.'),w:'Ne retirez pas votre carte avant la fin de la mise à jour.',what:'la carte',ill:ILL.card};
  if(op==='lire')return {t:'Insérez votre carte Vitale dans le terminal',s:card.concat('Les informations de la carte s’affichent sur le terminal.','Retirez la carte ensuite.'),what:'la carte',ill:ILL.card};
- if(op==='app')return {t:'Présentez l’appli carte Vitale',s:['Ouvrez l’appli carte Vitale sur votre téléphone.','Sur le terminal, choisissez « Sans contact » ou « QR Code ».','Approchez le téléphone du terminal, ou montrez le QR Code.'],what:'votre téléphone',ill:ILL.app};
- return {t:'Présentez le QR Code au terminal',s:[B.p.scan==='LASER'?'Tenez le QR Code face au lecteur laser du terminal.':'Tenez le QR Code face à la caméra du terminal, à une dizaine de centimètres.','Attendez la confirmation sur l’écran du terminal.'],what:'le QR Code',ill:ILL.qr};
+ return {t:'Présentez l’appli carte Vitale',s:['Ouvrez l’appli carte Vitale sur votre téléphone.','Approchez le téléphone du haut du terminal.','Attendez la confirmation sur l’écran du terminal.'],what:'votre téléphone',ill:ILL.app};
 }
 function explain(op,r){
  const data=r.startsWith('_CAR_LUS_')?r.slice(9):'';
@@ -693,7 +663,6 @@ function explain(op,r){
  }
  if(data){
   if(op==='app')return {tone:'ok',t:'Appli carte Vitale lue',x:'Vos informations ont bien été transmises. Vous pouvez reprendre votre téléphone.',data};
-  if(op==='qr')return {tone:'ok',t:'QR Code lu',x:'Le contenu du QR Code a bien été transmis.',data};
   return {tone:'ok',t:'Lecture reçue du terminal',x:'Une lecture lancée directement sur le terminal vient d’arriver sur ce poste.',data};
  }
  const M={
@@ -752,7 +721,7 @@ function syncSet(){
  $$('#pSet .sw, #pSet .seg[data-k] button, #iDelai, #iCom, #iIp, #iPort, #bPing, #bLogin, #bLogout, #bReload, #lgId, #lgPw').forEach(el=>{el.disabled=off});
  const on={borne:P.borne,master:P.master,boot:P.boot,cvseule:P.cvseule,lecture:P.lecture,com:P.com>0,redir:!!P.redir};
  $$('#pSet .sw').forEach(s=>s.setAttribute('aria-checked',!!on[s.dataset.k]));
- $$('#pSet .seg[data-k] button').forEach(b=>{const k=b.parentNode.dataset.k;b.setAttribute('aria-pressed',k==='scan'?b.dataset.v===P.scan:+b.dataset.v===P.cb)});
+ $$('#pSet .seg[data-k] button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===P.cb));
  const di=$('#iDelai');if(document.activeElement!==di)di.value=P.delai;
  if(P.com&&document.activeElement!==$('#iCom'))$('#iCom').value=P.com;
  if(P.redir){const [ip,pt]=P.redir.split(' ');if(document.activeElement!==$('#iIp'))$('#iIp').value=ip||'';if(pt&&document.activeElement!==$('#iPort'))$('#iPort').value=pt}
@@ -766,7 +735,7 @@ function sideUpdate(){
  $('#realGo').hidden=B.connected;
 }
 function renderAll(){renderK();sideUpdate()}
-const LBL={delai:'Temps pour présenter la carte',borne:'Mode borne',master:'Application principale',boot:'Ouverture au démarrage',cvseule:'Carte Vitale uniquement',lecture:'Bouton Lecture carte Vitale',scan:'Lecture des QR Codes',cb:'Bouton Paiement par carte',com:'Envoi par câble USB',redir:'Envoi par le réseau'};
+const LBL={delai:'Temps pour présenter la carte',borne:'Mode borne',master:'Application principale',boot:'Ouverture au démarrage',cvseule:'Carte Vitale uniquement',lecture:'Bouton Lecture carte Vitale',cb:'Bouton Paiement par carte',com:'Envoi par câble USB',redir:'Envoi par le réseau'};
 const WHY={ERR_LOGIN:'refusé, la session NEO SV+ est fermée.',ERR_CDE:'refusé, valeur non valide.',ERR_OCCUPE:'terminal occupé, réessayez dans un instant.',__TIMEOUT:'pas de réponse du terminal.',__DISC:'terminal non connecté.'};
 async function conf(k,cmd,val,sid){
  const el=$('#'+sid);el.className='rs';el.textContent=LBL[k]+' : envoi…';
@@ -785,9 +754,8 @@ $$('#pSet .sw').forEach(s=>s.addEventListener('click',()=>{
  if(k==='redir'){const [c,v]=redirCmd(nv);return conf('redir',c,v,'rsRecv')}
 }));
 $$('#pSet .seg[data-k] button').forEach(b=>b.addEventListener('click',()=>{
- const k=b.parentNode.dataset.k,v=b.dataset.v;
- if(k==='scan')conf('scan',v==='LASER'?'CONF_SCAN_LASER':'CONF_SCAN_CAMERA',v,'rsConf');
- else conf('cb','CONF_LIEN_CB '+v,+v,'rsConf');
+ const v=b.dataset.v;
+ conf('cb','CONF_LIEN_CB '+v,+v,'rsConf');
 }));
 $('#iDelai').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(v>=10&&v<=300)conf('delai','CONF_DELAI '+v,v,'rsConf');else{$('#rsConf').className='rs bad';$('#rsConf').textContent='Le temps doit être compris entre 10 et 300 secondes.';e.target.value=B.p.delai}});
 $('#iCom').addEventListener('change',()=>{if(B.p.com){const [c,v]=comCmd(true);conf('com',c,v,'rsRecv')}});
