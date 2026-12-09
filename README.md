@@ -9,9 +9,11 @@ Poste de test pour piloter NEO SV+ (application carte Vitale sur terminal Androi
 
 ## Ouvrir le poste de test
 
-- **Ordinateur** : ouvrir `index.html` dans Chrome, Edge, Firefox ou Safari.
+**En ligne, sans rien installer : https://lappotre.github.io/Neosv/** (explications : https://lappotre.github.io/Neosv/explications.html)
+
+- **Fichier téléchargé, sur ordinateur** : ouvrir `index.html` dans Chrome, Edge, Firefox ou Safari.
 - **Android** : ouvrir le fichier depuis les téléchargements de Chrome.
-- **iPhone** : l'aperçu de l'app Fichiers n'exécute pas le logiciel ; l'ouvrir dans Safari depuis une adresse en ligne (par exemple GitHub Pages).
+- **iPhone** : l'aperçu de l'app Fichiers n'exécute pas le logiciel ; utiliser l'adresse en ligne ci-dessus dans Safari.
 
 Garder `explications.html` dans le même dossier que `index.html` pour que le lien « Explications » fonctionne.
 
